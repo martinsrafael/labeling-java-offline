@@ -1,0 +1,12 @@
+{
+  "version": "${release}",
+  "releaseSeq": ${releaseSeq},
+  "mainClass": "com.boarshead.live.module.StationModuleImpl",
+  "apiVersion": 1,
+  "features": {
+    "history": ${history},
+    "fault": "${fault}",
+    "allergens": ${allergens},
+    "pallets": ${pallets}
+  }
+}

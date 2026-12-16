@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${starting} ? 'Starting' : (${reason} == null ? 'Waiting for first sync' : 'Waiting for a working release')">Waiting for first sync</title>
+  <meta th:if="${starting}" http-equiv="refresh" content="2">
+  <link rel="stylesheet" href="/static/kernel/kernel.css">
+  <script>
+    setInterval(async () => {
+      try {
+        const r = await fetch("/kernel/version");
+        if ((await r.json()).module) location.reload();
+      } catch (e) {}
+    }, 2000);
+  </script>
+</head>
+<body>
+<header>Labeling Station <a href="/">Home</a><a href="/setup">Setup</a><a href="/support">Support</a></header>
+<main>
+<h1 th:text="${starting} ? 'Starting…' : (${reason} == null ? 'Waiting for first sync' : 'Waiting for a working release')">Waiting for first sync</h1>
+<p th:if="${starting}">The station is loading its last release. This page reloads on its own.</p>
+<p th:if="${reason} == null and !${starting}">The station is connecting to the server. This page reloads on its own once the first release arrives.</p>
+<p th:if="${reason} != null">The last release could not run, so the station is waiting for the next one. This page reloads on its own when it arrives.</p>
+<p th:if="${reason} != null" class="reason" th:text="${reason}">reason</p>
+</main>
+</body>
+</html>

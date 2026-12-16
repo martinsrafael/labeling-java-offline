@@ -1,0 +1,20 @@
+{
+  "id": "BX04",
+  "name": "Barcode label",
+  "type": "box",
+  "size": "4 × 2 in",
+  "layout": [
+    {
+      "field": "Barcode",
+      "x": 5,
+      "y": 15,
+      "w": 90,
+      "h": 60,
+      "size": "M",
+      "bold": false
+    }
+  ],
+  "customFields": [],
+  "products": "all",
+  "plants": "all"
+}

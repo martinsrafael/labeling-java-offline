@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Product', ~{::main})}">
+<body>
+<main>
+	<div class="admin-page">
+		<h1 th:text="${isNew} ? 'New product' : 'Edit product'">Product</h1>
+		<div class="alert-error" role="alert" th:if="${!#lists.isEmpty(errors)}">
+			<p th:each="e : ${errors}" th:text="${e}" style="margin:0"></p>
+		</div>
+		<form method="post" th:action="${isNew} ? '/admin/products/new' : @{/admin/products/{epn}/edit(epn=${v['epn']})}" class="editor-panel">
+			<div class="print-controls">
+				<label class="filter-field"><span>EPN</span>
+					<input class="filter-select" name="epn" th:value="${v['epn']}" th:readonly="${!isNew}" autocomplete="off"></label>
+				<label class="filter-field" style="flex:1 1 280px"><span>Description</span>
+					<input class="filter-select" style="width:100%" name="description" th:value="${v['description']}" autocomplete="off"></label>
+				<label class="filter-field"><span>GTIN</span>
+					<input class="filter-select" name="gtin" th:value="${v['gtin']}" autocomplete="off"></label>
+				<label class="filter-field"><span>Status</span>
+					<input class="filter-select" name="inventoryItemStatus" th:value="${v['inventoryItemStatus']}" autocomplete="off"></label>
+				<label class="filter-field"><span>Unit</span>
+					<input class="filter-select" name="primaryUom" th:value="${v['primaryUom']}" style="width:6rem" autocomplete="off"></label>
+				<label class="filter-field"><span>Shelf life (days)</span>
+					<input class="filter-select" name="shelfLifeDays" th:value="${v['shelfLifeDays']}" style="width:8rem" inputmode="numeric" autocomplete="off"></label>
+				<label class="filter-field"><span>Pieces per case</span>
+					<input class="filter-select" name="caseToPiece" th:value="${v['caseToPiece']}" style="width:8rem" inputmode="numeric" autocomplete="off"></label>
+				<label class="filter-field"><span>Cases per pallet</span>
+					<input class="filter-select" name="casePerPallet" th:value="${v['casePerPallet']}" style="width:8rem" inputmode="numeric" autocomplete="off"></label>
+				<label class="filter-field"><span>Box tare (lb)</span>
+					<input class="filter-select" name="boxTare" th:value="${v['boxTare']}" style="width:8rem" inputmode="decimal" autocomplete="off"></label>
+				<label class="filter-field"><span>Target weight (lb)</span>
+					<input class="filter-select" name="target" th:value="${v['target']}" style="width:8rem" inputmode="decimal" autocomplete="off"></label>
+				<label class="checkbox-label"><input type="checkbox" name="catchWeightFlag" value="true" th:checked="${v['catchWeightFlag'] == 'true'}"> Catch weight</label>
+			</div>
+			<h2>UPs</h2>
+			<p class="muted">Tick each UP that packs this product. Only those UPs' workstations receive it. A value typed in a UP's row replaces the value above at that UP; leave it blank to use the value above.</p>
+			<div class="table-responsive">
+				<table class="data-table">
+					<thead>
+					<tr>
+						<th scope="col">Packed here</th>
+						<th scope="col">Shelf life (days)</th>
+						<th scope="col">Pieces per case</th>
+						<th scope="col">Cases per pallet</th>
+						<th scope="col">Box tare (lb)</th>
+						<th scope="col">Target weight (lb)</th>
+					</tr>
+					</thead>
+					<tbody>
+					<tr th:each="u : ${ups}">
+						<td><label class="checkbox-label"><input type="checkbox" th:name="'up.' + ${u.code}" value="on" th:checked="${u.packed}"> <span th:text="${u.name}"></span></label></td>
+						<td th:each="f : ${ {'shelfLifeDays','caseToPiece','casePerPallet','boxTare','target'} }">
+							<input class="filter-select" style="width:7rem" th:name="'ov.' + ${u.code} + '.' + ${f}" th:value="${u.overrides.get(f)}" th:placeholder="${v[f]}" autocomplete="off">
+						</td>
+					</tr>
+					<tr th:if="${#lists.isEmpty(ups)}"><td colspan="6" class="empty-row">No UPs found.</td></tr>
+					</tbody>
+				</table>
+			</div>
+			<div class="print-actions">
+				<a class="btn-secondary" href="/admin/products">Cancel</a>
+				<button type="submit" class="btn-primary">Save</button>
+			</div>
+		</form>
+	</div>
+</main>
+</body>
+</html>

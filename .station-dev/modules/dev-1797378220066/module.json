@@ -1,0 +1,12 @@
+{
+  "version" : "dev-1797378220066",
+  "releaseSeq" : 1797378220066,
+  "mainClass" : "com.boarshead.live.module.StationModuleImpl",
+  "apiVersion" : 1,
+  "features" : {
+    "history" : false,
+    "fault" : "none",
+    "allergens" : false,
+    "pallets" : false
+  }
+}

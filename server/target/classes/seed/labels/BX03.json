@@ -1,0 +1,75 @@
+{
+  "id": "BX03",
+  "name": "Cheese box label",
+  "type": "box",
+  "size": "4 × 3 in",
+  "layout": [
+    {
+      "field": "Product name",
+      "x": 5,
+      "y": 4,
+      "size": "M",
+      "bold": true
+    },
+    {
+      "field": "Prod #",
+      "x": 72,
+      "y": 4,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "Net weight",
+      "x": 5,
+      "y": 15,
+      "size": "XL",
+      "bold": true
+    },
+    {
+      "field": "Pack date",
+      "x": 5,
+      "y": 36,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "Use by",
+      "x": 52,
+      "y": 36,
+      "size": "S",
+      "bold": true
+    },
+    {
+      "field": "Lot",
+      "x": 5,
+      "y": 45,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "Box serial",
+      "x": 52,
+      "y": 45,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "Barcode",
+      "x": 8,
+      "y": 60,
+      "w": 84,
+      "h": 22,
+      "size": "M",
+      "bold": false
+    }
+  ],
+  "customFields": [],
+  "products": [
+    "52052",
+    "52156",
+    "52169",
+    "52182",
+    "52338"
+  ],
+  "plants": "all"
+}

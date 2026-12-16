@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Allergens', ~{::main})}">
+<body>
+<main>
+	<div class="admin-page">
+		<h1>Allergens</h1>
+		<div class="alert-error" role="alert" th:if="${error}" th:text="${error}"></div>
+		<div class="table-responsive">
+			<table class="data-table">
+				<thead>
+				<tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col" class="center">Action</th></tr>
+				</thead>
+				<tbody>
+				<tr th:each="a : ${allergens}">
+					<td th:text="${a.code}"></td>
+					<td th:text="${a.name}"></td>
+					<td class="center">
+						<form method="post" th:action="@{/admin/allergens/{code}/delete(code=${a.code})}" style="display:inline">
+							<button type="submit" class="btn-secondary btn-action">Delete</button>
+						</form>
+					</td>
+				</tr>
+				<tr th:if="${#lists.isEmpty(allergens)}"><td colspan="3" class="empty-row">No allergens.</td></tr>
+				</tbody>
+			</table>
+		</div>
+		<form method="post" action="/admin/allergens" class="editor-panel">
+			<div class="print-controls">
+				<label class="filter-field"><span>Code</span>
+					<input class="filter-select" name="code" autocomplete="off"></label>
+				<label class="filter-field"><span>Name</span>
+					<input class="filter-select" name="name" autocomplete="off"></label>
+			</div>
+			<div class="print-actions">
+				<button type="submit" class="btn-primary">Add or rename</button>
+			</div>
+		</form>
+
+		<h2>Allergens per product</h2>
+		<div class="table-responsive">
+			<table class="data-table">
+				<thead>
+				<tr>
+					<th scope="col">EPN</th>
+					<th scope="col">Description</th>
+					<th scope="col">Allergens</th>
+					<th scope="col" class="center">Action</th>
+				</tr>
+				</thead>
+				<tbody>
+				<tr th:each="p : ${products}">
+					<td th:text="${p.epn}"></td>
+					<td th:text="${p.description}"></td>
+					<td>
+						<form method="post" th:id="'pa-' + ${p.epn}" th:action="@{/admin/allergens/products/{epn}(epn=${p.epn})}">
+							<label class="checkbox-label" th:each="a : ${allergens}" style="margin-right:.75rem">
+								<input type="checkbox" name="codes" th:value="${a.code}"
+								       th:checked="${linked.contains(p.epn + ':' + a.code)}">
+								<span th:text="${a.name}"></span></label>
+						</form>
+					</td>
+					<td class="center"><button type="submit" class="btn-primary btn-action" th:form="'pa-' + ${p.epn}">Save</button></td>
+				</tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</main>
+</body>
+</html>

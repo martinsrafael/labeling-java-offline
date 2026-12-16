@@ -1,0 +1,105 @@
+{
+  "id": "PL02",
+  "name": "Pallet label with GTIN",
+  "type": "pallet",
+  "size": "4 × 6 in",
+  "layout": [
+    {
+      "field": "SSCC",
+      "x": 5,
+      "y": 3,
+      "size": "L",
+      "bold": true
+    },
+    {
+      "field": "Product name",
+      "x": 5,
+      "y": 12,
+      "size": "M",
+      "bold": true
+    },
+    {
+      "field": "Prod #",
+      "x": 5,
+      "y": 18,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "Boxes",
+      "x": 5,
+      "y": 28,
+      "size": "L",
+      "bold": true
+    },
+    {
+      "field": "Net weight",
+      "x": 50,
+      "y": 28,
+      "size": "L",
+      "bold": true
+    },
+    {
+      "field": "Pack date",
+      "x": 5,
+      "y": 40,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "Use by",
+      "x": 50,
+      "y": 40,
+      "size": "S",
+      "bold": true
+    },
+    {
+      "field": "Lot",
+      "x": 5,
+      "y": 45,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "GTIN",
+      "x": 50,
+      "y": 45,
+      "size": "S",
+      "bold": false
+    },
+    {
+      "field": "Barcode",
+      "x": 8,
+      "y": 58,
+      "w": 84,
+      "h": 14,
+      "size": "M",
+      "bold": false
+    },
+    {
+      "field": "custom:CF1",
+      "x": 5,
+      "y": 51,
+      "size": "M",
+      "bold": true
+    }
+  ],
+  "customFields": [
+    {
+      "id": "CF1",
+      "name": "Customer PO",
+      "prompt": "Scan or type the customer PO number",
+      "maxLength": 15,
+      "showName": true,
+      "sample": "PO-448120"
+    }
+  ],
+  "products": [
+    "52000",
+    "52078"
+  ],
+  "plants": [
+    "LINCOLN",
+    "VILLARICA"
+  ]
+}

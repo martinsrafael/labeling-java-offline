@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title th:text="'Labeling · ' + ${title}">Labeling</title>
+	<link rel="stylesheet" href="/designer.css">
+</head>
+<body>
+<header class="app-header">
+	<span class="app-title">Labeling · Server</span>
+	<nav class="app-nav" aria-label="Pages">
+		<a href="/admin/products" th:attr="aria-current=${title == 'Products' or title == 'Product'} ? 'page'">Products</a>
+		<a href="/admin/labels" th:attr="aria-current=${title == 'Labels'} ? 'page'">Labels</a>
+		<a href="/admin/label-sizes" th:attr="aria-current=${title == 'Label sizes'} ? 'page'">Label sizes</a>
+		<a href="/admin/allergens" th:attr="aria-current=${title == 'Allergens'} ? 'page'">Allergens</a>
+		<a href="/admin/workstations" th:attr="aria-current=${title == 'Workstations'} ? 'page'">Workstations</a>
+		<a href="/admin/transactions" th:attr="aria-current=${title == 'Transactions' or title == 'Transaction'} ? 'page'">Transactions</a>
+		<a href="/admin/releases" th:attr="aria-current=${title == 'Releases'} ? 'page'">Releases</a>
+	</nav>
+</header>
+<main th:replace="${content}">content</main>
+</body>
+</html>

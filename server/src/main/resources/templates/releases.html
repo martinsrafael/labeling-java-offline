@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Releases', ~{::main})}">
+<body>
+<main>
+	<div class="admin-page">
+		<div class="page-title-row">
+			<h1>Releases</h1>
+		</div>
+		<p>Published: <strong th:text="${published != null} ? ${published.version} : 'none'">none</strong></p>
+		<div class="table-responsive">
+			<table class="data-table">
+				<thead>
+				<tr>
+					<th scope="col">Version</th>
+					<th scope="col">Seq</th>
+					<th scope="col">Main class</th>
+					<th scope="col">API</th>
+					<th scope="col" class="center">Action</th>
+				</tr>
+				</thead>
+				<tbody>
+				<tr th:each="r : ${releases}">
+					<td th:text="${r.version}"></td>
+					<td th:text="${r.releaseSeq}"></td>
+					<td th:text="${r.mainClass}"></td>
+					<td th:text="${r.apiVersion}"></td>
+					<td class="center">
+						<div class="row-actions">
+							<form th:if="${published == null or r.releaseSeq > published.releaseSeq}" method="post" th:action="@{/admin/releases/{v}/publish(v=${r.version})}" style="display:inline">
+								<button type="submit" class="btn-primary btn-action">Publish</button>
+							</form>
+							<form th:if="${published != null and r.releaseSeq < published.releaseSeq}" method="post" th:action="@{/admin/releases/{v}/rollback(v=${r.version})}" style="display:inline">
+								<button type="submit" class="btn-secondary btn-action">Roll back to</button>
+							</form>
+						</div>
+					</td>
+				</tr>
+				<tr th:if="${#lists.isEmpty(releases)}"><td colspan="5" class="empty-row">No releases found in <code th:text="${releasesDir}"></code>. Start the server from the server/ folder, or upload a zip below.</td></tr>
+				</tbody>
+			</table>
+		</div>
+		<h2>Upload a release</h2>
+		<form id="upload-form" style="margin-bottom:1rem">
+			<input type="file" id="upload-file" accept=".zip" required>
+			<input type="text" id="upload-name" placeholder="Release name" pattern="[A-Za-z0-9][A-Za-z0-9.\-]*" required>
+			<label><input type="checkbox" id="upload-publish" checked> Publish</label>
+			<label><input type="checkbox" id="upload-replace"> Replace if it exists</label>
+			<button type="submit" class="btn-primary btn-action">Upload</button>
+			<span id="upload-result"></span>
+		</form>
+		<h2>Stations</h2>
+		<div class="table-responsive">
+			<table class="data-table">
+				<thead>
+				<tr>
+					<th scope="col">Station</th>
+					<th scope="col">Module version</th>
+					<th scope="col">Last result</th>
+					<th scope="col">Last seen</th>
+				</tr>
+				</thead>
+				<tbody>
+				<tr th:each="s : ${stations}">
+					<td th:text="${s.stationId}"></td>
+					<td th:text="${s.moduleVersion}"></td>
+					<td th:text="${s.lastResult}"></td>
+					<td th:text="${s.lastSeen}"></td>
+				</tr>
+				<tr th:if="${#lists.isEmpty(stations)}"><td colspan="4" class="empty-row">No stations have reported.</td></tr>
+				</tbody>
+			</table>
+		</div>
+		<div th:if="${!#lists.isEmpty(skipped)}">
+			<h2>Skipped files</h2>
+			<p>These zips in <code th:text="${releasesDir}"></code> could not be read as releases.</p>
+			<table class="data-table">
+				<thead><tr><th scope="col">File</th><th scope="col">Reason</th></tr></thead>
+				<tbody>
+				<tr th:each="s : ${skipped}"><td th:text="${s.file}"></td><td th:text="${s.reason}"></td></tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+<script>
+document.getElementById('upload-form').addEventListener('submit', async e => {
+	e.preventDefault();
+	const out = document.getElementById('upload-result');
+	const file = document.getElementById('upload-file').files[0];
+	const q = new URLSearchParams({name: document.getElementById('upload-name').value,
+		publish: document.getElementById('upload-publish').checked,
+		replace: document.getElementById('upload-replace').checked});
+	out.textContent = 'Uploading...';
+	const r = await fetch('/admin/releases/upload?' + q, {method: 'POST', headers: {'Content-Type': 'application/zip'}, body: file});
+	const j = await r.json().catch(() => ({}));
+	if (r.ok) { location.reload(); } else { out.textContent = j.error || ('Upload failed: HTTP ' + r.status); }
+});
+</script>
+</main>
+</body>
+</html>

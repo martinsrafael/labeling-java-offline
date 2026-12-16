@@ -1,0 +1,32 @@
+[
+  {
+    "code": "VILLARICA",
+    "name": "UP-Villa Rica",
+    "establishment": "Est. M31896VR/P-31896VR"
+  },
+  {
+    "code": "DELPHOS",
+    "name": "UP-Delphos",
+    "establishment": "Est. M31896D/P-31896D"
+  },
+  {
+    "code": "ARLINGTON",
+    "name": "UP-Arlington",
+    "establishment": "Est. 31896AR/P-31896AR"
+  },
+  {
+    "code": "MALVERN",
+    "name": "UP-Malvern",
+    "establishment": "Est. M31896M/P-31896M"
+  },
+  {
+    "code": "LINCOLN",
+    "name": "UP-Lincoln",
+    "establishment": "Est. 31896/P-31896"
+  },
+  {
+    "code": "MERIDEN",
+    "name": "UP-Meriden",
+    "establishment": "Est. 31896C/P-31896C"
+  }
+]
