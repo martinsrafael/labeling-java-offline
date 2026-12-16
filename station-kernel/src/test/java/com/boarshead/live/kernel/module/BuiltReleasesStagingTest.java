@@ -54,7 +54,7 @@ class BuiltReleasesStagingTest {
             try {
                 assertTrue(g.getPaths().containsAll(List.of("/", "/products", "/labels", "/fragments/weight")), version);
                 assertEquals(version.startsWith("v2"), g.getPaths().contains("/history"), version);
-                assertEquals(List.of("/labels/fonts", "/labels/printer-files", "/print"), g.postPaths());
+                assertEquals(List.of("/labels/calibration", "/print"), g.postPaths());
             } finally {
                 g.close();
             }

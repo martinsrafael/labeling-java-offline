@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Setup</title>
+  <link rel="stylesheet" href="/static/kernel/kernel.css">
+</head>
+<body>
+<header>Labeling Station <a href="/">Home</a><a href="/setup">Setup</a><a href="/support">Support</a></header>
+<main>
+<h1>Setup</h1>
+<p th:if="${saved}" class="ok">Saved.</p>
+<p th:if="${hardwareError}" class="error" th:text="${hardwareError}"></p>
+<p th:if="${baudError}" class="error" th:text="${baudError}"></p>
+<form method="post" action="/setup">
+  <input type="hidden" name="_csrf" th:value="${csrf}">
+  <fieldset>
+    <legend>Server</legend>
+    <label>Server URL <input name="serverUrl" th:value="${v['serverUrl']}" placeholder="http://192.168.0.10:4000"></label>
+    <label>Station id <input name="stationId" inputmode="numeric" th:value="${v['stationId']}"></label>
+    <span th:if="${stationIdError}" class="error" th:text="${stationIdError}"></span>
+    <label>UP
+      <select name="up">
+        <option value="">(choose the UP this station is in)</option>
+        <option th:each="u : ${ups}" th:value="${u.code()}" th:text="${u.name()}" th:selected="${u.code() == v['up']}"></option>
+      </select>
+    </label>
+    <span th:if="${upNote}" class="muted" th:text="${upNote}"></span>
+    <button type="submit" formaction="/setup/test">Test connection</button>
+    <span th:if="${testResult}" th:class="${testOk} ? 'ok' : 'error'" th:text="${testResult}"></span>
+  </fieldset>
+  <fieldset>
+    <legend>Sync</legend>
+    <input type="hidden" name="syncShown" value="1">
+    <label><input type="checkbox" name="autoSync" th:checked="${v['autoSync'] == 'on'}"> Sync with the server automatically</label>
+    <label>Every <input name="syncEvery" th:value="${v['syncEvery']}" style="display:inline-block;width:5em">
+      <select name="syncUnit" style="display:inline-block;width:auto">
+        <option th:each="u : ${syncUnits}" th:value="${u}" th:text="${u}" th:selected="${u == v['syncUnit']}"></option>
+      </select>
+    </label>
+    <span th:if="${syncError}" class="error" th:text="${syncError}"></span>
+    <button type="submit" formaction="/setup/sync">Sync now</button>
+    <span th:if="${syncResult}" th:class="${syncOk} ? 'ok' : 'error'" th:text="${syncResult}"></span>
+    <small>Last sync: <span th:text="${lastSync}"></span>. Sync now uses the saved settings and works with automatic sync on or off.</small>
+  </fieldset>
+  <fieldset>
+    <legend>Scale</legend>
+    <label>Port
+      <select name="scalePort">
+        <option value="">(none)</option>
+        <option th:each="p : ${scalePorts}" th:value="${p.id}" th:text="${p.label}" th:selected="${p.id == v['scalePort']}"></option>
+      </select>
+    </label>
+    <span th:if="${scaleError}" class="error" th:text="${scaleError}"></span>
+    <label>Baud <input name="scaleBaud" th:value="${v['scaleBaud']}"></label>
+    <label>Framing <input name="scaleFraming" th:value="${v['scaleFraming']}"></label>
+    <label>Line delimiter <input name="scaleDelimiter" th:value="${v['scaleDelimiter']}"></label>
+    <label>Read timeout (ms) <input name="scaleReadTimeout" type="number" min="50" max="10000" th:value="${v['scaleReadTimeout']}"></label>
+    <span th:if="${scaleTimeoutError}" class="error" th:text="${scaleTimeoutError}"></span>
+    <span class="muted">How long one read waits when the scale sends nothing. A weight is passed on as soon as it arrives, whatever this value is.</span>
+  </fieldset>
+  <fieldset>
+    <legend>Printer</legend>
+    <label>Port
+      <select name="printerPort">
+        <option value="">(none)</option>
+        <option th:each="p : ${printerPorts}" th:value="${p.id}" th:text="${p.label}" th:selected="${p.id == v['printerPort']}"></option>
+      </select>
+    </label>
+    <span th:if="${printerError}" class="error" th:text="${printerError}"></span>
+    <label>Baud <input name="printerBaud" th:value="${v['printerBaud']}"></label>
+    <label>Framing <input name="printerFraming" th:value="${v['printerFraming']}"></label>
+    <label>Flow control
+      <select name="printerFlow">
+        <option th:each="f : ${ {'none','rts/cts','xon/xoff'} }" th:value="${f}" th:text="${f}" th:selected="${f == v['printerFlow']}"></option>
+      </select>
+    </label>
+    <label>Move right (dots) <input name="printerShiftRight" type="number" min="-400" max="400" th:value="${v['printerShiftRight']}"></label>
+    <label>Move down (dots) <input name="printerShiftDown" type="number" min="-120" max="120" th:value="${v['printerShiftDown']}"></label>
+    <span th:if="${printerShiftError}" class="error" th:text="${printerShiftError}"></span>
+    <span class="muted">Moves every label on this printer, 12 dots per mm. Negative moves left or up. Print the ruler on the Support page to measure it.</span>
+  </fieldset>
+  <fieldset th:if="${autostartSupported}">
+    <legend>Startup</legend>
+    <input type="hidden" name="autostartShown" value="1">
+    <label><input type="checkbox" name="autostart" th:checked="${autostartEnabled}"> Start automatically after Windows login</label>
+    <span th:if="${autostartError}" class="error" th:text="${autostartError}"></span>
+    <small th:if="${autostartCommand}" th:text="${autostartCommand}"></small>
+  </fieldset>
+  <button type="submit">Save</button>
+</form>
+</main>
+</body>
+</html>

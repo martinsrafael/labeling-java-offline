@@ -5,34 +5,35 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.HexFormat;
-import java.util.List;
 
-// The admin designer draws text with these same font files, so widths and baselines match the print.
+// Text prints in the TrueType font every Link-OS Zebra ships with (Swiss 721, a Helvetica clone).
+// Arimo has Helvetica's widths, so the designer draws with it and the station measures with it.
 public final class LabelFont {
 
-    public static final LabelFont REGULAR = load("RobotoCondensed-Regular.ttf", "LBLCOND");
-    public static final LabelFont BOLD = load("RobotoCondensed-Bold.ttf", "LBLCONDB");
+    public static final LabelFont TEXT = load("Arimo-Regular.ttf", "E:TT0003M_.TTF");
 
-    // shortcut: assumes the Zebra scales ^A@ height to the font's em, like CSS font-size; adjust after a test print if not.
+    // The printer has no bold TrueType font, so bold text prints twice this many dots apart.
+    public static final int BOLD_DOTS = 2;
+
+    // shortcut: assumes the Zebra scales ^A@ height to the font's em, like CSS font-size; set from the calibration label.
     static final double HEIGHT_PER_EM = 1.0;
 
-    private final String printerName;
-    private final byte[] file;
+    private final String printerFile;
     private final int unitsPerEm;
     private final int ascender;
     private final int descender;
+    private final int capHeight;
     private final int[] advance = new int[256];
 
-    private LabelFont(String printerName, byte[] file) {
-        this.printerName = printerName;
-        this.file = file;
+    private LabelFont(String printerFile, byte[] file) {
+        this.printerFile = printerFile;
         ByteBuffer b = ByteBuffer.wrap(file);
         int head = table(b, "head");
         int hhea = table(b, "hhea");
         unitsPerEm = b.getShort(head + 18) & 0xFFFF;
         ascender = b.getShort(hhea + 4);
         descender = -b.getShort(hhea + 6);
+        capHeight = b.getShort(table(b, "OS/2") + 88);
         int metrics = b.getShort(hhea + 34) & 0xFFFF;
         int hmtx = table(b, "hmtx");
         int[] glyphs = latinGlyphs(b, table(b, "cmap"));
@@ -42,17 +43,8 @@ public final class LabelFont {
         }
     }
 
-    public static List<LabelFont> all() {
-        return List.of(REGULAR, BOLD);
-    }
-
     public String file() {
-        return "E:" + printerName + ".TTF";
-    }
-
-    // ~DY stores the font in the printer's flash, so it survives power cycles; ASCII hex is safe with XON/XOFF.
-    public String download() {
-        return "~DYE:" + printerName + ",A,T," + file.length + ",," + HexFormat.of().withUpperCase().formatHex(file);
+        return printerFile;
     }
 
     public int width(String text, int size) {
@@ -79,16 +71,20 @@ public final class LabelFont {
         return (int) Math.round((halfLeading + ascender) * size / unitsPerEm);
     }
 
-    static int printerHeight(int size) {
+    public int capHeight(int size) {
+        return (int) Math.round((double) capHeight * size / unitsPerEm);
+    }
+
+    public static int printerHeight(int size) {
         return (int) Math.round(size * HEIGHT_PER_EM);
     }
 
-    private static LabelFont load(String resource, String printerName) {
+    private static LabelFont load(String resource, String printerFile) {
         try (InputStream in = LabelFont.class.getResourceAsStream("/module/fonts/" + resource)) {
             if (in == null) {
                 throw new IllegalStateException("missing font " + resource);
             }
-            return new LabelFont(printerName, in.readAllBytes());
+            return new LabelFont(printerFile, in.readAllBytes());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

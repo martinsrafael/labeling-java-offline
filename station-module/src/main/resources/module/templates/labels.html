@@ -5,12 +5,9 @@
 <header th:replace="~{layout :: header}"></header>
 <main>
   <h1>Labels</h1>
-  <form method="post" action="/labels/fonts">
-    <p class="muted">Labels print with their own font. Send it once to each new printer; at 9600 baud it takes about 8 minutes.</p>
-    <button type="submit">Send label fonts to printer</button>
-  </form>
-  <form method="post" action="/labels/printer-files">
-    <button type="submit">Print printer check</button>
+  <form method="post" action="/labels/calibration">
+    <p class="muted">Prints sample text on lines showing where the station expects it. Text that sits on the lines prints as designed.</p>
+    <button type="submit">Print calibration label</button>
   </form>
   <p th:if="${message != ''}" th:text="${message}">Label fonts sent.</p>
   <p th:if="${#lists.isEmpty(rows)}" class="muted">No labels synced yet.</p>

@@ -1,16 +1,9 @@
 /* Copied from the admin portal mockup (assets/css/app.css and mockup.css), only the rules this page uses. */
 
-/* Stations send the same files to the Zebra, so label text prints as drawn here. */
+/* Arimo has the widths of the Zebra's built-in TrueType font (Swiss 721), so label text prints as drawn here. */
 @font-face {
     font-family: "LabelFont";
-    src: url("/fonts/RobotoCondensed-Regular.ttf") format("truetype");
-    font-weight: 400;
-}
-
-@font-face {
-    font-family: "LabelFont";
-    src: url("/fonts/RobotoCondensed-Bold.ttf") format("truetype");
-    font-weight: 700;
+    src: url("/fonts/Arimo-Regular.ttf") format("truetype");
 }
 
 @font-face {

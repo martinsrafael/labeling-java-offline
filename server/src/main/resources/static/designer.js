@@ -376,6 +376,12 @@
 		return square < 1 ? i.w : size[0] * square / dots[0] * 100;
 	}
 
+	// The printer has no bold font: it prints the text twice, 2 dots apart, so the designer does the same.
+	function boldStyle() {
+		const shift = 2 / labelDots()[0] * 100 + 'cqw';
+		return 'text-shadow:' + shift + ' 0 0 currentColor;padding-right:' + shift + ';';
+	}
+
 	// The printer's black box reaches 0.2em past the text sideways and 0.1em above and below.
 	function padShadow(bg) {
 		return [[-0.2, -0.1], [0.2, -0.1], [-0.2, 0.1], [0.2, 0.1]].map(function (o) {
@@ -555,7 +561,7 @@
 				? 'width:' + i.w + '%;height:' + i.h + '%;'
 				: k === 'dm' ? 'width:' + printedMatrix(i) + '%;'
 				: k === 'img' ? 'width:' + i.w + '%;'
-					: 'font-size:' + cqw(i.size) + 'cqw;font-weight:' + (i.bold ? 700 : 400) + ';') +
+					: 'font-size:' + cqw(i.size) + 'cqw;' + (i.bold ? boldStyle() : '')) +
 				(k === 'text' && i.bg ? 'background-color:' + i.bg + ';color:' + textColor(i.bg) + ';box-shadow:' + padShadow(i.bg) + ';' : '') + turnStyle(i);
 			const body = k === 'bar'
 				? '<div class="lc-bars" style="width:' + printedBars(i) + '%;margin:0 auto"></div><div class="lc-bars-text">' + esc(values.Barcode || '') + '</div>'

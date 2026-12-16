@@ -87,13 +87,14 @@ public final class LabelRenderer {
 
     private static String text(Placed p, String value) {
         int size = LabelSpec.fontDots(p.item().size(), p.labelWidth());
-        LabelFont font = p.item().bold() ? LabelFont.BOLD : LabelFont.REGULAR;
+        LabelFont font = LabelFont.TEXT;
+        int extra = p.item().bold() ? LabelFont.BOLD_DOTS : 0;
         int room = p.upright() ? p.labelWidth() - p.x() : p.labelHeight() - p.y();
-        String shown = font.fit(value, size, room);
+        String shown = font.fit(value, size, room - extra);
         if (shown.isEmpty()) {
             return "";
         }
-        int length = font.width(shown, size);
+        int length = font.width(shown, size) + extra;
         int base = font.baseline(size);
         // The designer turns a text box about its top left corner, then slides it back to Left and Top.
         int[] pen = switch (p.turn()) {
@@ -103,6 +104,15 @@ public final class LabelRenderer {
             default -> new int[] {p.x(), p.y() + base};
         };
         String zpl = textField(p.canvas(), pen[0], pen[1], p.turn(), size, font, shown);
+        if (extra > 0) {
+            int[] along = switch (p.turn()) {
+                case 90 -> new int[] {0, extra};
+                case 180 -> new int[] {-extra, 0};
+                case 270 -> new int[] {0, -extra};
+                default -> new int[] {extra, 0};
+            };
+            zpl += textField(p.canvas(), pen[0] + along[0], pen[1] + along[1], p.turn(), size, font, shown);
+        }
         // Drawn last with ^FR so it inverts the text inside it.
         return LabelSpec.dark(p.item().bg()) ? zpl + darkBackground(p, p.x(), p.y(), size, length) : zpl;
     }
@@ -143,13 +153,13 @@ public final class LabelRenderer {
         }
         int[] bars = p.part(Math.max(0, (boxWidth - modules * module) / 2), 0, modules * module, barHeight, boxWidth,
                 barHeight + font);
-        String line = LabelFont.REGULAR.fit(data, font, boxWidth);
-        int start = (boxWidth - LabelFont.REGULAR.width(line, font)) / 2;
-        int[] pen = p.part(start, barHeight + LabelFont.REGULAR.baseline(font), 0, 0, boxWidth, barHeight + font);
+        String line = LabelFont.TEXT.fit(data, font, boxWidth);
+        int start = (boxWidth - LabelFont.TEXT.width(line, font)) / 2;
+        int[] pen = p.part(start, barHeight + LabelFont.TEXT.baseline(font), 0, 0, boxWidth, barHeight + font);
         char letter = p.canvas().letter(p.turn());
         return p.canvas().origin(bars[0], bars[1], bars[2], bars[3]) + "^BY" + module + ",3," + barHeight + "^BC" + letter
                 + "," + barHeight + ",N,N,N,D^FD" + Zpl.escapeZplData(data) + "^FS"
-                + textField(p.canvas(), pen[0], pen[1], p.turn(), font, LabelFont.REGULAR, line);
+                + textField(p.canvas(), pen[0], pen[1], p.turn(), font, LabelFont.TEXT, line);
     }
 
     private static String dataMatrix(Placed p, String data) {
