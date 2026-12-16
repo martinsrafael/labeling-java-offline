@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.boarshead.live.server.admin.ProductsControllerTest
--------------------------------------------------------------------------------
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.737 s -- in com.boarshead.live.server.admin.ProductsControllerTest

@@ -1,4 +1,0 @@
-station kernel listening on http://127.0.0.1:4002
-DEV MODE: state in /Users/rafaelmartins/Develop/BoarsHead/labeling/offline-java/poc-live-v2/.station-dev, module from /Users/rafaelmartins/Develop/BoarsHead/labeling/offline-java/poc-live-v2/station-module/target/module-dir, ui from /Users/rafaelmartins/Develop/BoarsHead/labeling/offline-java/poc-live-v2/station-module/src/main/resources, simulated hardware at http://127.0.0.1:4002/kernel/dev/hardware
-database: SQLite 3.54.0 from /usr/lib/libsqlite3.dylib
-dev reload: staged dev-1797378220066 from /Users/rafaelmartins/Develop/BoarsHead/labeling/offline-java/poc-live-v2/station-module/target/module-dir

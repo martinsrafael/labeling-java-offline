@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.boarshead.live.kernel.module.SwitchTest
--------------------------------------------------------------------------------
-Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.036 s -- in com.boarshead.live.kernel.module.SwitchTest
