@@ -140,6 +140,16 @@ public final class KernelModuleContext implements ModuleContext {
             }
             hardware.print(zpl);
         }
+
+        @Override
+        public int printerDpi() {
+            return hardware.printerDpi();
+        }
+
+        @Override
+        public String printerFont() {
+            return hardware.printerFont();
+        }
     }
 
     private final class ModuleDb implements Db {
