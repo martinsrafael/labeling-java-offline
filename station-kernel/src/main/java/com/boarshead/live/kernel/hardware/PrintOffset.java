@@ -17,11 +17,11 @@ public final class PrintOffset {
     }
 
     // Ticks every 10 dots, numbered every 100, across a 4.16 in head and down 2 in.
-    public static String ruler() {
-        int width = 1248;
-        int height = 600;
-        int across = 150;
-        int down = 600;
+    public static String ruler(int dpi) {
+        int width = (int) Math.round(4.16 * dpi);
+        int height = 2 * dpi;
+        int across = dpi / 2;
+        int down = 2 * dpi;
         StringBuilder zpl = new StringBuilder("^XA^CI27^PW").append(width).append("^LL").append(height);
         zpl.append("^FO0,").append(across).append("^GB").append(width).append(",2,2^FS");
         for (int x = 0; x < width; x += 10) {

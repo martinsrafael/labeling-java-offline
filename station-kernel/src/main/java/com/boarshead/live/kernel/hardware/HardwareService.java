@@ -60,7 +60,12 @@ public final class HardwareService implements HardwareControl, Hardware, AutoClo
                 if (windowsMissing) {
                     scaleStatus = new ScaleReader.Status("error", NEEDS_WINDOWS);
                     scaleError = NEEDS_WINDOWS;
-                    printerState = new PrinterState("error", NEEDS_WINDOWS);
+                    printerSettings = printer;
+                    if (NetworkPrinter.isSpec(printer.port())) {
+                        applyPrinter(printer);
+                    } else {
+                        printerState = new PrinterState("error", NEEDS_WINDOWS);
+                    }
                     return;
                 }
                 applyScale(scale, mine);
@@ -98,9 +103,17 @@ public final class HardwareService implements HardwareControl, Hardware, AutoClo
         }
         printerPort = s.port();
         try {
-            labelPrinter = opener.printer(s.port(), s.baud(), SerialFraming.parse(s.framing()), flow(s.flowControl()));
-            opener.check(s.port());
-            printerState = new PrinterState("ready", s.port());
+            if (NetworkPrinter.isSpec(s.port())) {
+                NetworkPrinter network = new NetworkPrinter(s.port());
+                labelPrinter = network;
+                printerPort = network.address();
+                network.check();
+            } else {
+                labelPrinter = opener.printer(s.port(), s.baud(), SerialFraming.parse(s.framing()),
+                        flow(s.flowControl()));
+                opener.check(s.port());
+            }
+            printerState = new PrinterState("ready", printerPort);
         } catch (IOException e) {
             printerState = new PrinterState("offline", message(e));
         } catch (RuntimeException e) {
@@ -179,7 +192,8 @@ public final class HardwareService implements HardwareControl, Hardware, AutoClo
         try {
             LabelPrinter target = labelPrinter;
             if (target == null) {
-                throw new IOException(windowsMissing ? NEEDS_WINDOWS : "printer " + NOT_CONFIGURED);
+                throw new IOException(windowsMissing && printerSettings != null
+                        && !NetworkPrinter.isSpec(printerSettings.port()) ? NEEDS_WINDOWS : "printer " + NOT_CONFIGURED);
             }
             String port = printerPort;
             printing = true;
@@ -199,6 +213,12 @@ public final class HardwareService implements HardwareControl, Hardware, AutoClo
             printing = false;
             printLock.unlock();
         }
+    }
+
+    @Override
+    public int printerDpi() {
+        SerialSettings s = printerSettings;
+        return s == null ? SerialSettings.DEFAULT_DPI : s.dpi();
     }
 
     @Override

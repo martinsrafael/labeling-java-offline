@@ -89,6 +89,12 @@ public final class SimulatedHardware implements Hardware, HardwareControl {
     }
 
     @Override
+    public int printerDpi() {
+        SerialSettings s = printerSettings;
+        return s == null ? SerialSettings.DEFAULT_DPI : s.dpi();
+    }
+
+    @Override
     public void apply(SerialSettings scale, SerialSettings printer) {
         printerSettings = printer;
     }

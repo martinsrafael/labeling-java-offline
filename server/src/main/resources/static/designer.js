@@ -332,13 +332,15 @@
 	}
 
 	// A named size follows the label width; a number is a point size, 72 to the inch.
-	// Label size in printer dots (300 dpi), across and down the design as drawn upright.
+	// Label size in printer dots, across and down the design as drawn upright. Each station sets its printer's dpi;
+	// this only changes how barcodes snap to whole dots in the preview.
 	function labelDots() {
+		const dpi = Number($('preview-dpi').value);
 		const dims = draft.size.split(' × ').map(parseFloat);
 		if (draft.direction === 'vertical') {
 			dims.reverse();
 		}
-		return [Math.round(dims[0] * 300), Math.round(dims[1] * 300)];
+		return [Math.round(dims[0] * dpi), Math.round(dims[1] * dpi)];
 	}
 
 	// Same sums as the station's LabelRenderer: bars are whole dots wide, centred in the box.
@@ -1101,6 +1103,11 @@
 	});
 	$('reset-layout').addEventListener('click', autoArrange);
 	$('as-printed').addEventListener('change', redraw);
+	$('preview-dpi').value = localStorage.getItem('labelPreviewDpi') || '300';
+	$('preview-dpi').addEventListener('change', function () {
+		localStorage.setItem('labelPreviewDpi', $('preview-dpi').value);
+		redraw();
+	});
 	$('show-grid').addEventListener('change', function () {
 		canvas.classList.toggle('show-grid', $('show-grid').checked);
 	});

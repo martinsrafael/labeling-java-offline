@@ -32,7 +32,7 @@ class PrintOffsetTest {
 
     @Test
     void rulerIsOneLabelNumberedEvery100Dots() {
-        String ruler = PrintOffset.ruler();
+        String ruler = PrintOffset.ruler(300);
         assertTrue(ruler.startsWith("^XA^CI27^PW1248^LL600"));
         assertTrue(ruler.endsWith("^XZ"));
         assertTrue(ruler.contains("^FD0^FS") && ruler.contains("^FD1200^FS") && ruler.contains("^FD500^FS"));

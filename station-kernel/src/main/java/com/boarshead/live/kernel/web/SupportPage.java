@@ -82,7 +82,7 @@ public final class SupportPage {
             return Response.status(404, "Not found");
         }
         String typed = req.form().getOrDefault("zpl", "");
-        String zpl = req.form().containsKey("ruler") ? PrintOffset.ruler() : typed;
+        String zpl = req.form().containsKey("ruler") ? PrintOffset.ruler(p.printerDpi()) : typed;
         Map<String, Object> extra = new LinkedHashMap<>();
         extra.put("zpl", typed);
         if (zpl.isBlank()) {

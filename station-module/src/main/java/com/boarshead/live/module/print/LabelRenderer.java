@@ -15,9 +15,13 @@ public final class LabelRenderer {
     }
 
     public static String render(Label label, Map<String, String> values) {
-        int width = LabelSpec.widthDots(label.size());
-        int height = LabelSpec.heightDots(label.size());
-        Canvas canvas = label.vertical() ? new Canvas(height, width, true) : new Canvas(width, height, false);
+        return render(label, values, LabelSpec.DEFAULT_DPI);
+    }
+
+    public static String render(Label label, Map<String, String> values, int dpi) {
+        int width = LabelSpec.widthDots(label.size(), dpi);
+        int height = LabelSpec.heightDots(label.size(), dpi);
+        Canvas canvas = label.vertical() ? new Canvas(height, width, true, dpi) : new Canvas(width, height, false, dpi);
         StringBuilder zpl = new StringBuilder("^XA^CI27^PW").append(width).append("^LL").append(height);
         for (LabelItem item : label.layout()) {
             Placed p = new Placed(item, canvas);
@@ -32,7 +36,7 @@ public final class LabelRenderer {
     }
 
     // The design as drawn on screen. A vertical label is drawn lying down and printed a quarter turn clockwise.
-    private record Canvas(int width, int height, boolean vertical) {
+    private record Canvas(int width, int height, boolean vertical, int dpi) {
 
         // ^FT puts the start of the text's baseline at the point, so text lands where the designer draws it.
         String baseline(int x, int y) {
@@ -86,7 +90,7 @@ public final class LabelRenderer {
     }
 
     private static String text(Placed p, String value) {
-        int size = LabelSpec.fontDots(p.item().size(), p.labelWidth());
+        int size = LabelSpec.fontDots(p.item().size(), p.labelWidth(), p.canvas().dpi());
         LabelFont font = LabelFont.TEXT;
         int extra = p.item().bold() ? LabelFont.BOLD_DOTS : 0;
         int room = p.upright() ? p.labelWidth() - p.x() : p.labelHeight() - p.y();

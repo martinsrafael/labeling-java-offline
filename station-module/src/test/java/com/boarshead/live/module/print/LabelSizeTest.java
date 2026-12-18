@@ -21,8 +21,8 @@ class LabelSizeTest {
     @Test
     void sizeTextCarriesItsMeasures() {
         assertArrayEquals(new double[] {2.25, 1.5}, LabelSpec.inches("2.25 × 1.5 in"));
-        assertEquals(675, LabelSpec.widthDots("2.25 × 1.5 in"));
-        assertEquals(450, LabelSpec.heightDots("2.25 × 1.5 in"));
+        assertEquals(675, LabelSpec.widthDots("2.25 × 1.5 in", 300));
+        assertEquals(450, LabelSpec.heightDots("2.25 × 1.5 in", 300));
     }
 
     @Test
@@ -31,5 +31,11 @@ class LabelSizeTest {
         assertNull(LabelSpec.inches("4 × 13 in"));
         assertNull(LabelSpec.inches("4 x 3 in"));
         assertNull(LabelSpec.inches(null));
+    }
+
+    @Test
+    void a203DpiPrinterGetsTheSameLabelInFewerDots() {
+        Label label = new Label("box", "Box", "box", "4 × 5 in", List.of(), null, null, null, null, null);
+        assertEquals(true, LabelRenderer.render(label, Map.of(), 203).startsWith("^XA^CI27^PW812^LL1015"));
     }
 }

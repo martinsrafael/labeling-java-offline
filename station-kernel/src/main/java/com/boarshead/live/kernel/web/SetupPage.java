@@ -21,6 +21,8 @@ import java.util.Map;
 public final class SetupPage {
 
     private static final String ERROR_PREFIX = "error: ";
+    private static final String NETWORK = "network";
+    private static final String TCP = "tcp:";
     private static final Duration SCALE_SETTLE = Duration.ofSeconds(2);
 
     private final Views views;
@@ -61,11 +63,17 @@ public final class SetupPage {
         try {
             scale = new SerialSettings(values.get("scalePort"), Integer.parseInt(values.get("scaleBaud")),
                     values.get("scaleFraming"), values.get("scaleDelimiter"), "none", readTimeout(values));
-            printer = new SerialSettings(values.get("printerPort"), Integer.parseInt(values.get("printerBaud")),
+            printer = new SerialSettings(printerPort(values), Integer.parseInt(values.get("printerBaud")),
                     values.get("printerFraming"), "", values.get("printerFlow"), SerialSettings.DEFAULT_READ_TIMEOUT_MS,
-                    shift(values, "printerShiftRight"), shift(values, "printerShiftDown"));
+                    shift(values, "printerShiftRight"), shift(values, "printerShiftDown"),
+                    Integer.parseInt(values.get("printerDpi")));
         } catch (NumberFormatException e) {
             extra.put("baudError", "Baud rate must be a whole number");
+            return render(values, extra);
+        }
+        if (NETWORK.equals(values.get("printerConnection"))
+                && !values.get("printerAddress").strip().matches("[A-Za-z0-9.\\-]+(:[0-9]{1,5})?")) {
+            extra.put("printerError", "Enter the printer's IP address, for example 192.168.1.50 or 192.168.1.50:9100");
             return render(values, extra);
         }
         if (Math.abs(printer.shiftRightDots()) > SerialSettings.MAX_SHIFT_RIGHT_DOTS
@@ -116,6 +124,12 @@ public final class SetupPage {
         extra.putAll(problems);
         extra.put("saved", true);
         return render(values, extra);
+    }
+
+    private static String printerPort(Map<String, String> values) {
+        return NETWORK.equals(values.get("printerConnection"))
+                ? TCP + values.get("printerAddress").strip()
+                : values.get("printerPort");
     }
 
     private static int readTimeout(Map<String, String> values) {
@@ -276,7 +290,11 @@ public final class SetupPage {
         v.put("scaleFraming", scale.framing());
         v.put("scaleDelimiter", scale.delimiter());
         v.put("scaleReadTimeout", Integer.toString(scale.readTimeoutMs()));
-        v.put("printerPort", printer.port());
+        boolean network = printer.port().startsWith(TCP);
+        v.put("printerConnection", network ? NETWORK : "serial");
+        v.put("printerAddress", network ? printer.port().substring(TCP.length()) : "");
+        v.put("printerPort", network ? "" : printer.port());
+        v.put("printerDpi", Integer.toString(printer.dpi()));
         v.put("printerBaud", Integer.toString(printer.baud()));
         v.put("printerFraming", printer.framing());
         v.put("printerFlow", printer.flowControl());

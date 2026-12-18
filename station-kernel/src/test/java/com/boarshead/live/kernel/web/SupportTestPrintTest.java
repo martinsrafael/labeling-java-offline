@@ -43,7 +43,7 @@ class SupportTestPrintTest {
         List<String> printed = new ArrayList<>();
         f.printer(printed, null);
         f.router.route(Fixture.post("/support/print", Map.of("_csrf", f.csrf.value(), "zpl", "", "ruler", "1")));
-        assertEquals(List.of(com.boarshead.live.kernel.hardware.PrintOffset.ruler()), printed);
+        assertEquals(List.of(com.boarshead.live.kernel.hardware.PrintOffset.ruler(300)), printed);
     }
 
     @Test

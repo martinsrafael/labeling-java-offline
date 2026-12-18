@@ -12,3 +12,9 @@ th, td { border: 1px solid #d8dce5; padding: 6px 8px; text-align: left; }
 .error { color: #b42318; }
 pre { background: #fff; border: 1px solid #d8dce5; padding: 8px; overflow-x: auto; font-size: 12px; }
 input[type=checkbox] { display: inline; min-width: 0; }
+
+/* Show only the fields for the chosen printer connection. */
+fieldset.printer:has(select[name="printerConnection"] option[value="network"]:checked) .serial-only,
+fieldset.printer:has(select[name="printerConnection"] option[value="serial"]:checked) .network-only {
+  display: none;
+}

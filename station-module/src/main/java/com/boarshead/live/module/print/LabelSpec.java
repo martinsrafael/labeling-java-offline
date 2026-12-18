@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 public final class LabelSpec {
 
-    static final int DPI = 300;
+    public static final int DEFAULT_DPI = 300;
     public static final double MIN_INCHES = 1;
     public static final double MAX_INCHES = 12;
     private static final Pattern SIZE = Pattern.compile("^(\\d{1,2}(?:\\.\\d{1,2})?) × (\\d{1,2}(?:\\.\\d{1,2})?) in$");
@@ -33,12 +33,12 @@ public final class LabelSpec {
         return inches;
     }
 
-    static int widthDots(String size) {
-        return (int) Math.round(inches(size)[0] * DPI);
+    static int widthDots(String size, int dpi) {
+        return (int) Math.round(inches(size)[0] * dpi);
     }
 
-    static int heightDots(String size) {
-        return (int) Math.round(inches(size)[1] * DPI);
+    static int heightDots(String size, int dpi) {
+        return (int) Math.round(inches(size)[1] * dpi);
     }
 
     public static boolean textSize(String size) {
@@ -50,9 +50,9 @@ public final class LabelSpec {
     }
 
     // A named size follows the label width; a number is a point size, 72 to the inch.
-    public static int fontDots(String size, int labelWidth) {
+    public static int fontDots(String size, int labelWidth, int dpi) {
         Double cqw = TEXT_SIZE_CQW.get(size);
-        return (int) Math.round(cqw != null ? cqw / 100 * labelWidth : Integer.parseInt(size) / 72.0 * DPI);
+        return (int) Math.round(cqw != null ? cqw / 100 * labelWidth : Integer.parseInt(size) / 72.0 * dpi);
     }
 
     public static String kind(String field) {

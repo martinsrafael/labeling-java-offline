@@ -37,7 +37,7 @@ public final class LabelPreview {
             String kind = LabelSpec.kind(item.field());
             String text = values == null ? placeholder(label, item.field()) : values.getOrDefault(item.field(), "");
             StringBuilder style = new StringBuilder(String.format(Locale.US, "left:%d%%;top:%d%%;", item.x(), item.y()));
-            double cqw = LabelSpec.fontDots(LabelSpec.textSize(item.size()) ? item.size() : "M", across) * 100.0 / across;
+            double cqw = LabelSpec.fontDots(LabelSpec.textSize(item.size()) ? item.size() : "M", across, 300) * 100.0 / across;
             style.append(String.format(Locale.US, "font-size:%.1fcqw;", "text".equals(kind) ? cqw : 2.6));
             if (item.w() != null && !"text".equals(kind)) {
                 style.append("width:").append(item.w()).append("%;");

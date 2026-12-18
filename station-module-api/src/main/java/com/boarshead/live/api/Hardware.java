@@ -8,4 +8,9 @@ public interface Hardware {
     PrinterState printer();
 
     void print(String zpl) throws IOException;
+
+    // Print head resolution in dots per inch: 203 or 300.
+    default int printerDpi() {
+        return 300;
+    }
 }
