@@ -222,6 +222,12 @@ public final class HardwareService implements HardwareControl, Hardware, AutoClo
     }
 
     @Override
+    public String printerFont() {
+        SerialSettings s = printerSettings;
+        return s == null ? SerialSettings.SWISS_721 : s.font();
+    }
+
+    @Override
     public void close() {
         synchronized (applyLock) {
             generation++;

@@ -151,7 +151,8 @@ public final class PrintPage {
         try {
             LabelData values = LabelDataFactory.build(label.get(), product.get(), plant.get(),
                     new LabelDataFactory.Inputs(net, lot, serial, custom), today, true);
-            ctx.hardware().print(LabelRenderer.render(label.get(), values.values(), printerDpi()));
+            ctx.hardware().print(LabelRenderer.render(label.get(), values.values(), StationPrinter.dpi(ctx.hardware()),
+                    StationPrinter.font(ctx.hardware())));
         } catch (Exception e) {
             ctx.reportPrintFailure(e.toString());
             return page(data, chosen, FAILED, true);
@@ -198,7 +199,8 @@ public final class PrintPage {
             LabelData values = LabelDataFactory.build(label.get(), product.get(), plant.get(),
                     new LabelDataFactory.Inputs("", pallet.lot(), "", Map.of()), today(), false,
                     new LabelDataFactory.PalletTotals(pallet.sscc(), pallet.boxCount(), pallet.net()));
-            ctx.hardware().print(LabelRenderer.render(label.get(), values.values(), printerDpi()));
+            ctx.hardware().print(LabelRenderer.render(label.get(), values.values(), StationPrinter.dpi(ctx.hardware()),
+                    StationPrinter.font(ctx.hardware())));
         } catch (Exception e) {
             ctx.reportPrintFailure(e.toString());
             return page(data, current, FAILED, true);
@@ -351,14 +353,5 @@ public final class PrintPage {
 
     private LocalDate today() {
         return LocalDate.now(clock);
-    }
-
-    // A kernel older than this module has no printerDpi(); those stations all have 300 dpi printers.
-    private int printerDpi() {
-        try {
-            return ctx.hardware().printerDpi();
-        } catch (NoSuchMethodError e) {
-            return LabelSpec.DEFAULT_DPI;
-        }
     }
 }

@@ -66,7 +66,7 @@ public final class SetupPage {
             printer = new SerialSettings(printerPort(values), Integer.parseInt(values.get("printerBaud")),
                     values.get("printerFraming"), "", values.get("printerFlow"), SerialSettings.DEFAULT_READ_TIMEOUT_MS,
                     shift(values, "printerShiftRight"), shift(values, "printerShiftDown"),
-                    Integer.parseInt(values.get("printerDpi")));
+                    Integer.parseInt(values.get("printerDpi")), values.get("printerFont"));
         } catch (NumberFormatException e) {
             extra.put("baudError", "Baud rate must be a whole number");
             return render(values, extra);
@@ -295,6 +295,7 @@ public final class SetupPage {
         v.put("printerAddress", network ? printer.port().substring(TCP.length()) : "");
         v.put("printerPort", network ? "" : printer.port());
         v.put("printerDpi", Integer.toString(printer.dpi()));
+        v.put("printerFont", printer.font());
         v.put("printerBaud", Integer.toString(printer.baud()));
         v.put("printerFraming", printer.framing());
         v.put("printerFlow", printer.flowControl());

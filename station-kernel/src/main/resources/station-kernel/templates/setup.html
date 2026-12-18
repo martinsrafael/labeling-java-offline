@@ -96,6 +96,13 @@
       </select>
     </label>
     <span class="muted">Match the printer's print head; the configuration label shows it (RESOLUTION: 12/MM is 300 dpi, 8/MM is 203 dpi).</span>
+    <label>Text font
+      <select name="printerFont">
+        <option value="E:TT0003M_.TTF" th:selected="${v['printerFont'] == 'E:TT0003M_.TTF'}">Swiss 721 TrueType (matches the designer)</option>
+        <option value="0" th:selected="${v['printerFont'] != 'E:TT0003M_.TTF'}">Zebra font 0 (every Zebra printer)</option>
+      </select>
+    </label>
+    <span class="muted">Swiss 721 needs E:TT0003M_.TTF on the printer; its file list (^WD) shows it. Font 0 prints narrower and bolder than the designer shows.</span>
     <label>Move right (dots) <input name="printerShiftRight" type="number" min="-400" max="400" th:value="${v['printerShiftRight']}"></label>
     <label>Move down (dots) <input name="printerShiftDown" type="number" min="-120" max="120" th:value="${v['printerShiftDown']}"></label>
     <span th:if="${printerShiftError}" class="error" th:text="${printerShiftError}"></span>

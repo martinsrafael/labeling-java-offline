@@ -63,6 +63,7 @@ class NetworkPrinterTest {
     @Test
     void settingsSavedBeforeResolutionExistedLoadAs300() {
         assertEquals(300, new SerialSettings("COM3", 9600, "8N1", "", "none", 1000, 0, 0, 0).dpi());
+        assertEquals("E:TT0003M_.TTF", new SerialSettings("COM3", 9600, "8N1", "", "none", 1000, 0, 0, 0, null).font());
     }
 
     private static String readOne(ServerSocket server) {

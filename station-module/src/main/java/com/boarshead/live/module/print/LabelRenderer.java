@@ -15,13 +15,15 @@ public final class LabelRenderer {
     }
 
     public static String render(Label label, Map<String, String> values) {
-        return render(label, values, LabelSpec.DEFAULT_DPI);
+        return render(label, values, LabelSpec.DEFAULT_DPI, LabelFont.TEXT.file());
     }
 
-    public static String render(Label label, Map<String, String> values, int dpi) {
+    // font is a TrueType file on the printer, or "0" for Zebra's built-in font 0.
+    public static String render(Label label, Map<String, String> values, int dpi, String font) {
         int width = LabelSpec.widthDots(label.size(), dpi);
         int height = LabelSpec.heightDots(label.size(), dpi);
-        Canvas canvas = label.vertical() ? new Canvas(height, width, true, dpi) : new Canvas(width, height, false, dpi);
+        Canvas canvas = label.vertical() ? new Canvas(height, width, true, dpi, font)
+                : new Canvas(width, height, false, dpi, font);
         StringBuilder zpl = new StringBuilder("^XA^CI27^PW").append(width).append("^LL").append(height);
         for (LabelItem item : label.layout()) {
             Placed p = new Placed(item, canvas);
@@ -36,7 +38,7 @@ public final class LabelRenderer {
     }
 
     // The design as drawn on screen. A vertical label is drawn lying down and printed a quarter turn clockwise.
-    private record Canvas(int width, int height, boolean vertical, int dpi) {
+    private record Canvas(int width, int height, boolean vertical, int dpi, String font) {
 
         // ^FT puts the start of the text's baseline at the point, so text lands where the designer draws it.
         String baseline(int x, int y) {
@@ -123,8 +125,10 @@ public final class LabelRenderer {
 
     private static String textField(Canvas canvas, int x, int y, int turn, int size, LabelFont font, String value) {
         int height = LabelFont.printerHeight(size);
-        return canvas.baseline(x, y) + "^A@" + canvas.letter(turn) + "," + height + "," + height + "," + font.file()
-                + "^FD" + Zpl.escapeZplData(value) + "^FS";
+        String select = "0".equals(canvas.font())
+                ? "^A0" + canvas.letter(turn) + "," + height + "," + height
+                : "^A@" + canvas.letter(turn) + "," + height + "," + height + "," + canvas.font();
+        return canvas.baseline(x, y) + select + "^FD" + Zpl.escapeZplData(value) + "^FS";
     }
 
     // Padding matches the canvas item's 0.1em 0.2em, so the black box is about the size drawn on screen.

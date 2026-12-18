@@ -13,4 +13,9 @@ public interface Hardware {
     default int printerDpi() {
         return 300;
     }
+
+    // Font for label text: a TrueType file on the printer, such as "E:TT0003M_.TTF", or "0" for Zebra's built-in font 0.
+    default String printerFont() {
+        return "E:TT0003M_.TTF";
+    }
 }

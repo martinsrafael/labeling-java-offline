@@ -36,6 +36,15 @@ class LabelSizeTest {
     @Test
     void a203DpiPrinterGetsTheSameLabelInFewerDots() {
         Label label = new Label("box", "Box", "box", "4 × 5 in", List.of(), null, null, null, null, null);
-        assertEquals(true, LabelRenderer.render(label, Map.of(), 203).startsWith("^XA^CI27^PW812^LL1015"));
+        assertEquals(true, LabelRenderer.render(label, Map.of(), 203, "E:TT0003M_.TTF").startsWith("^XA^CI27^PW812^LL1015"));
+    }
+
+    @Test
+    void font0UsesThePrintersBuiltInFont() {
+        Label label = new Label("box", "Box", "box", "4 × 5 in",
+                List.of(new LabelItem("Lot", 5, 5, null, null, "M", false, null, null)), null, null, null, null, null);
+        String zpl = LabelRenderer.render(label, Map.of("Lot", "L1"), 300, "0");
+        assertEquals(true, zpl.contains("^A0N,"), zpl);
+        assertEquals(false, zpl.contains("TT0003M_"), zpl);
     }
 }

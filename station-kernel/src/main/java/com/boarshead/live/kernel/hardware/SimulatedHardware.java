@@ -95,6 +95,12 @@ public final class SimulatedHardware implements Hardware, HardwareControl {
     }
 
     @Override
+    public String printerFont() {
+        SerialSettings s = printerSettings;
+        return s == null ? SerialSettings.SWISS_721 : s.font();
+    }
+
+    @Override
     public void apply(SerialSettings scale, SerialSettings printer) {
         printerSettings = printer;
     }
