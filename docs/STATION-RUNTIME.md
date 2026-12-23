@@ -1,4 +1,4 @@
-# poc-live-v2: how the station runs pages, Java code and the database
+# How the station runs pages, Java code and the database
 
 When an operator opens a page, something on the station has to answer, produce the HTML, run the module's Java code and talk to the database. This page describes each of those. How a new version gets onto the station is a separate subject, covered in [UPDATE-FLOW.md](UPDATE-FLOW.md). Here the subject is a version that is already running.
 

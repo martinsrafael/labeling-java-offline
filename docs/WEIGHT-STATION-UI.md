@@ -1,6 +1,6 @@
-# Weight station mockup on the PoC stack
+# Weight station mockup on the station stack
 
-This document answers one question: can the weight station mockup be built in `poc-live-v2` with the libraries the PoC already uses, and stay easy to use on a touchscreen?
+This document answers one question: can the weight station mockup be built with the libraries the station already uses, and stay easy to use on a touchscreen?
 
 Yes. The mockup uses no library at all, and nothing in it needs one. The work is moving its logic from browser JavaScript into Java handlers and SQLite. A few points are not about libraries and need a decision first. They are listed under [Decisions needed](#decisions-needed).
 
@@ -9,14 +9,14 @@ No code was changed for this review.
 ## What was reviewed
 
 - The mockup in `labeling/docs/mockups/weight-station` (outside this repository), as it was on 2026-12-22. The split pages were read (`index.html`, `weight.html`, `products.html`, `transactions.html`, `setup.html`, `support.html`, `assets/`), not the bundle built from them, `weight-station-mockup.html`.
-- The PoC: `station-module` (templates, page classes, migrations), `station-module-api`, and the kernel's router, static file handling, module scanner and browser launcher.
+- The station code: `station-module` (templates, page classes, migrations), `station-module-api`, and the kernel's router, static file handling, module scanner and browser launcher.
 - Public documentation for htmx 2, the HTML `<dialog>` element, CSS `touch-action`, Edge kiosk mode, and touch target sizes. Links are at the end.
 
 The mockup was not run on a station touchscreen. Sizes in millimetres below are calculated, not measured.
 
 ## What each side is made of
 
-| | Mockup | PoC station |
+| | Mockup | Current station |
 |---|---|---|
 | Markup | Plain HTML, built by JavaScript template strings | Thymeleaf 3.1.3 templates inside the module jar |
 | Style | Two plain CSS files (`app.css`, `mockup.css`), CSS variables, grid and flex | Plain CSS (`kernel.css` plus a `<style>` block in `layout.html`) |
@@ -32,7 +32,7 @@ The mockup's look comes only from CSS. That CSS can move into the module almost 
 
 No row below needs a new library.
 
-| Mockup part | How to build it on the PoC |
+| Mockup part | How to build it on the station |
 |---|---|
 | Header, top bar, footer, device chips | Thymeleaf fragments in `layout.html`. The clock stays a few lines of JavaScript. Internet state already comes from `/support/status.json`. |
 | Three-column weight page | One Thymeleaf template with the mockup's grid CSS |
@@ -58,17 +58,17 @@ The htmx features named above (`every` polling, `hx-swap-oob`, `hx-on`, `HX-Trig
 
 In the mockup, JavaScript holds everything: the product, the cases, the pallet number, the overrides. It redraws the page from that state and saves it to `localStorage`.
 
-On the PoC, the same state lives in the station database and Java decides what the page shows. The browser asks for HTML pieces and puts them in place. This is already how Print, the label list and the pallet panel work. A power cut, a browser restart or a module update then does not lose the pallet.
+On the station, the same state lives in the station database and Java decides what the page shows. The browser asks for HTML pieces and puts them in place. This is already how Print, the label list and the pallet panel work. A power cut, a browser restart or a module update then does not lose the pallet.
 
 Three things should stay in the browser because a server round trip adds nothing: the keyboard, the clock, and opening and closing a modal.
 
-## Gaps found in the PoC
+## Gaps found in the current station
 
 These are small, and each has a way around it.
 
 **Font files get the wrong content type.** The kernel picks the type with `URLConnection.guessContentTypeFromName`. On Java 25 this returns `image/svg+xml` for `.svg` and nothing for `.woff2`, so fonts would go out as `application/octet-stream`. Edge and Chrome may still load them; this was not tested. Two ways to be safe: embed the fonts in the CSS as data URLs (the single-file mockup already does this), which needs no kernel change, or add `woff2` to `Router.contentType`, which needs a new kernel jar.
 
-**Reprint is not built.** Decided: the operator can reprint a label only while its pallet is open. The PoC has no list of the open pallet's labels with a reprint button. `m_box` keeps the serial, label id, net weight and time, but not the custom field values or the ZPL. A reprint built from that could differ from the first label if the product or the label design has changed since. Store the ZPL that was sent with each box, in a new `m_*` column, and send it again. This is a module release.
+**Reprint is not built.** Decided: the operator can reprint a label only while its pallet is open. The station has no list of the open pallet's labels with a reprint button. `m_box` keeps the serial, label id, net weight and time, but not the custom field values or the ZPL. A reprint built from that could differ from the first label if the product or the label design has changed since. Store the ZPL that was sent with each box, in a new `m_*` column, and send it again. This is a module release.
 
 **A page error shows nothing.** When the printer fails, the page tells the operator to press Print again. With automatic printing there is no such button, so use the mockup's dialog: it says the label did not print and offers **Retry**, and the case joins the pallet only when its label has printed. When the page's own code fails, the kernel answers 500 and htmx leaves the page as it was. The operator must see a message in both cases, on Print and on reprint. A few lines of JavaScript on the `htmx:responseError` event (and `htmx:sendError`, for no answer at all) can open the mockup's dialog. This is a module release too.
 
@@ -82,7 +82,7 @@ These are small, and each has a way around it.
 
 ## Decisions needed
 
-1. **How is the automatic print triggered?** Decided: a box label always prints by itself when the weight is stable, following the settings on Setup. There is no Print button. The mockup has two settings for it, under Scale: "Stable after (readings)", 3 by default, and "New weighing at (% change)", 10 by default. Not built: in the PoC the operator presses Print, and the module cannot run a background loop. Two ways to trigger it:
+1. **How is the automatic print triggered?** Decided: a box label always prints by itself when the weight is stable, following the settings on Setup. There is no Print button. The mockup has two settings for it, under Scale: "Stable after (readings)", 3 by default, and "New weighing at (% change)", 10 by default. Not built: today the operator presses Print, and the module cannot run a background loop. Two ways to trigger it:
    - Option A: the poll request does it. When the polled handler sees a stable weight in range, it prints, stores the case and returns the "accepted" state. It must print once per case: after a print it waits for the weight to fall below 1 lb, or to change by the "new weighing" percentage, before it can print again, and the check must be synchronized. Printing stops if the browser is closed, which is acceptable because the operator works on that screen. Module only.
    - Option B: the kernel calls the module on each scale reading. This does not depend on the browser, but it changes `station-module-api` and the kernel.
    - Recommendation: A.

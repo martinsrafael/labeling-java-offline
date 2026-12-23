@@ -1,4 +1,4 @@
-# poc-live-v2: developer guide
+# Developer guide
 
 The daily loop: run the server and a dev kernel side by side, change the module's pages and Java code, and see the change in the browser without restarting anything. Set up the two run configurations from the [README](../README.md#quick-start-for-a-developer-intellij) first, or follow [Run from a terminal](#run-from-a-terminal) or [Run from VS Code](#run-from-vs-code). If something does not start, see [Common problems](#common-problems).
 
@@ -607,7 +607,7 @@ The server raises the data version, and each station drops its `synced_<name>` t
 
 The server's own H2 table is not dropped. Its rows come back if the line is added again.
 
-A kernel from this PoC needs a server from this PoC, because it rejects a snapshot that has no `tables` list. Deploy the server first.
+The kernel needs a server that sends the `tables` list, and rejects a snapshot without it. Deploy the server first.
 
 ## Create a new release profile
 

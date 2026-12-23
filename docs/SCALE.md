@@ -1,4 +1,4 @@
-# poc-live-v2: scale
+# Scale
 
 How the station reads weights from the scale and hands them to the print screen. What happens to a weight once the operator presses Print is in [PRINTER.md](PRINTER.md). How the kernel and module fit together in general is in [STATION-RUNTIME.md](STATION-RUNTIME.md).
 

@@ -1,8 +1,8 @@
-# poc-live-v2
+# Labeling station
 
 A labeling station that takes new pages, Java code, tables and data from a server while it runs, with no restart and nothing for the operator to do. A release that fails its checks never goes live. A release that fails after going live rolls back by itself.
 
-The documents call this PoC `poc-live-v2`; the repository is `labeling-java-offline`. It is the second round of `poc-live-update`. It adds a dev mode with simulated hardware, one-step publishing from Maven, generic synced tables (allergens as the example), and a station that starts from a typed `javaw` command instead of a script.
+The repository is `labeling-java-offline`. Some folder and file names still use the earlier name, `poc-live-v2`. It has a dev mode with simulated hardware, one-step publishing from Maven, generic synced tables (allergens as the example), and a station that starts from a typed `javaw` command instead of a script.
 
 - Architecture, with diagrams of the modules, integration and security: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - What production still needs for security: [docs/PRODUCTION-SECURITY.md](docs/PRODUCTION-SECURITY.md)
@@ -18,7 +18,9 @@ The documents call this PoC `poc-live-v2`; the repository is `labeling-java-offl
 - Scale connection and weight reading: [docs/SCALE.md](docs/SCALE.md)
 - Printer connection, resolution, fonts and calibration: [docs/PRINTER.md](docs/PRINTER.md)
 - Design: [docs/design.md](docs/design.md)
-- Build plan of the earlier PoC, kept for history: [docs/plan.md](docs/plan.md)
+- Prompt for a company AI model, to write more documents and prepare the coding: [docs/SOLUTION-PROMPT.md](docs/SOLUTION-PROMPT.md)
+- Word files to import into Confluence, one per page: `docs/confluence/import/`
+- Build plan of the first version, kept for history: [docs/plan.md](docs/plan.md)
 
 ## Folders
 

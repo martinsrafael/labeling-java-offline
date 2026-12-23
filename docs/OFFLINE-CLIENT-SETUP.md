@@ -1,5 +1,3 @@
-# Offline Client Setup - Java
-
 # Setting up the station kernel on a Windows station
 
 This walks you through installing the Java station kernel on a labeling station's Windows PC so it starts automatically with Windows and keeps running in the background. No one has to log in and start it by hand. The operator only sees the station pages in Edge.
@@ -188,7 +186,7 @@ cd C:\BoarsHead\StationKernel\service
 .\StationKernel.exe start
 ```
 
-With no `<serviceaccount>` element in the XML, WinSW installs the service to run as `LocalSystem`, which is the account step 1's folder permissions were set up for. There is no password to manage. The service starts with Windows, because WinSW's default start mode is `Automatic`. If the kernel stops on its own, Windows starts it again after 10 seconds.
+With no `<serviceaccount>` element in the XML, WinSW installs the service to run as `LocalSystem`, which is the account step 1's folder permissions were set up for. There is no password to manage. Production will use a service account with rights only to the station folder and the devices instead; the steps for it are not written yet (see [PRODUCTION-SECURITY.md](PRODUCTION-SECURITY.md#station-pc)). The service starts with Windows, because WinSW's default start mode is `Automatic`. If the kernel stops on its own, Windows starts it again after 10 seconds.
 
 The kernel also has its own **Start automatically after Windows login** option on the Setup page, which adds a registry entry for the logged-in user. Don't use it alongside the service: it's hidden unless the kernel is started with `-Dstation.autostart=true`, it only starts the kernel after that user logs in, and it hasn't been tried on a real station.
 

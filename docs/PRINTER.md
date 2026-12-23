@@ -1,4 +1,4 @@
-# poc-live-v2: printer
+# Printer
 
 How the station turns a weight into a label, what the printer resolution (203 or 300 dpi) changes, and how the label reaches a Zebra printer over a COM port or the network. How the weight is read is in [SCALE.md](SCALE.md). Barcode details are in [BARCODES.md](BARCODES.md), and images in [LABEL-IMAGES.md](LABEL-IMAGES.md).
 

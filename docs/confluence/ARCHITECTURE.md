@@ -99,6 +99,7 @@ The Support page is open to operators by decision. It shows station data, never 
 
 - The portal is protected against requests forged by other websites.
 - Uploads and station records have size limits.
+- Releases are stored in a secure folder that only the server can access.
 - The server is reachable only by office staff and stations.
 - A lost or stolen station is blocked by disabling its own credential, with no effect on the others.
 

@@ -1,4 +1,4 @@
-# poc-live-v2: how a station takes a new version
+# How a station takes a new version
 
 Once a release is published on the server, the station kernel carries it through nine steps, ending when the old version has been removed. This page walks through them. A "version" means a module release: one zip holding the operator pages, the Java code behind them and their migrations. The kernel jar is a different thing. It is installed and updated by hand, not through this process.
 

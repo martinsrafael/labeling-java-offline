@@ -1,4 +1,4 @@
-# poc-live-v2: release guide
+# Release guide
 
 How to get a change from your machine to the stations, check that it arrived, and take it back. [UPDATE-FLOW.md](UPDATE-FLOW.md) describes what the station does with a release after you publish it.
 
@@ -71,6 +71,7 @@ What to check on the first station:
 - On a PC with BitLocker on, restart it and check that the station comes back and prints.
 - Run the security checks. They are not written yet.
 
+To publish to the test server:
 
 ```
 mvn -pl station-module -am package -DskipTests -Drelease=v8 -Dpublish.server=http://TEST-HOST:4000 -Dpublish.name=v8

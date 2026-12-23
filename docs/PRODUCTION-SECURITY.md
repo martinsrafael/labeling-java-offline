@@ -1,8 +1,8 @@
 # Production security
 
-What has to be settled before stations and the server run in production. The PoC tests live updates and leaves these topics out on purpose. [ARCHITECTURE.md](ARCHITECTURE.md#6-security) describes the protection that exists today and the known gaps.
+What has to be settled before stations and the server run in production. The current version leaves these topics out on purpose. [ARCHITECTURE.md](ARCHITECTURE.md#6-security) describes the protection that exists today and the known gaps.
 
-Each topic is marked **decided**, **proposed** (a recommendation nobody has approved yet) or **open** (needs an answer first). Unless the text says something works today, it is not built.
+Each topic is marked **decided** or **proposed** (a recommendation nobody has approved yet). Points that still need an answer are listed under "To settle". Unless the text says something works today, it is not built.
 
 ## Signing keys
 
@@ -10,7 +10,7 @@ Each topic is marked **decided**, **proposed** (a recommendation nobody has appr
 
 **Decided:** the private key is kept in a secret store with an offline backup, and every kernel also carries a standby public key.
 
-The public keys are inside the kernel jar. With the standby key in place, the server can change keys with no station visit. A stolen key stays trusted on each station until its kernel is replaced. The PoC kernel has one key only, so losing that key stops data and releases until every kernel is replaced.
+The public keys are inside the kernel jar. With the standby key in place, the server can change keys with no station visit. A stolen key stays trusted on each station until its kernel is replaced. The current kernel has one key only, so losing that key stops data and releases until every kernel is replaced.
 
 | Step | How |
 |---|---|
@@ -88,12 +88,12 @@ The setup guide still installs the kernel as `LocalSystem`. The service account 
 
 **Decided:** it runs on the Kubernetes cluster already in use.
 
-The PoC server was written for one PC, and these parts have to change or be configured:
+The current server was written for one PC, and these parts have to change or be configured:
 
 | Part | Today | On Kubernetes |
 |---|---|---|
 | Database | An H2 file next to the jar | Oracle, as decided. With H2, the file needs a persistent volume |
-| `releases/` | A folder next to the jar | A persistent volume, or the releases move into the database. Without either, a restarted pod loses the releases uploaded to it |
+| `releases/` | A folder next to the jar | **Decided:** a secure folder that only the server can access. It is on a persistent volume, because a restarted pod loses its own files. `app.releases` sets the path, so no code change is needed |
 | Number of copies | Built for one: publishing is locked inside one process, and station status is kept in memory | **Decided:** one instance. Station status moves to the database, so a restart does not lose it |
 | Signing key | A file in `keys/` | A Kubernetes Secret mounted as a file. `app.signing.private-key` already accepts another path. Limit who can read Secrets in that namespace |
 | HTTPS and staff sign-in | None | HTTPS at the ingress. `/sync/**` stays outside the Microsoft sign-in |
@@ -114,7 +114,7 @@ A record that a station has not uploaded yet exists only on that PC. If its disk
 - Staff sign in with Microsoft SSO, and a person publishes by hand.
 - A release goes to one station first. The automation team checks it there, including security and threads that block each other. Then it is enabled for every station. [RELEASE.md](RELEASE.md#3-publish-to-a-test-server-first) has the checks and what the server still needs for this.
 
-**Decided:** two separate roles, one to publish to the first station and one to enable the release for all, held by the automation team.
+**Decided:** two separate roles, one to publish to the first station and one to enable the release for all. The automation team holds the second.
 
 Each server signs any zip uploaded to it, so the signature does not prove that production got the zip that was tested. **Proposed:** record the zip's SHA-256 in the test environment and compare it before publishing to production. [RELEASE.md](RELEASE.md#4-publish-to-the-real-server) has the commands. Build releases on a controlled build machine that also checks the libraries for known vulnerabilities; there is none today.
 
@@ -150,4 +150,4 @@ The portal already shows, for each station, when it was last seen, its module ve
 | Station credential leaked | Replace it in Entra ID and on that station's Setup* |
 | Signing key leaked | Take the server off the network. Change to the standby key*. Replace the kernel on every station so the old key is no longer trusted. Compare each station's module version with the published one |
 | Bad release | [Roll back](RELEASE.md#roll-back) or publish a fixed build. Then check on the server which stations took it |
-| Server lost | Stations keep printing. Restore the database, `releases/` and the key, then check that stations come back in the **Stations** table |
+| Server lost | Stations keep printing. Restore the database, the releases and the key, then check that stations come back in the **Stations** table |

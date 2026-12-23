@@ -1,8 +1,8 @@
-# poc-live-v2: architecture
+# Technical architecture
 
 This page shows the parts of the solution, how they connect and how each connection is protected. It does not describe labeling rules or what each screen is for.
 
-The big picture shows the solution as it will run in production. In the other diagrams, a solid box or arrow is **built**. A dashed one marked "planned" is **not built yet**. The planned items come from the weight station mockup, [design.md](design.md) and decisions made on 2026-12-22.
+The big picture shows the solution as it will run in production. In the other diagrams, a solid box or arrow is **built**. A dashed one marked "planned" is **not built yet**. The planned items come from the weight station mockup, [design.md](design.md) and decisions made on 2026-12-22 and 2026-12-23.
 
 1. [Big picture](#1-big-picture)
 2. [The four Maven modules](#2-the-four-maven-modules)
@@ -24,7 +24,7 @@ flowchart LR
   subgraph SRVPC["Server"]
     SERVER["server<br/>Spring Boot<br/>admin pages and sync API"]
     ORACLE[("Oracle database")]
-    REL[("releases folder<br/>module zips")]
+    REL[("releases, module zips<br/>secure folder")]
     KEY["Ed25519 private key"]
   end
 
@@ -51,7 +51,7 @@ flowchart LR
   KERNEL -->|"COM port or TCP 9100"| PRINTER
 ```
 
-Oracle, HTTPS and the custom domain are not built yet. The PoC server uses an H2 file and plain HTTP on port 4000.
+Oracle, HTTPS, the custom domain and the secure release folder are not built yet. The current server uses an H2 file and plain HTTP on port 4000.
 
 The server never opens a connection to a station. Every exchange starts at the station, so a station PC needs no inbound firewall rule.
 
@@ -321,7 +321,7 @@ Every address on the server outside `/sync/**` is open: the admin pages, the rel
 
 | Gap | What can happen | Fix | State |
 |---|---|---|---|
-| The labeling portal (admin pages and release upload) has no login | Anyone who can reach port 4000 can change data and publish code, and the server signs it for every station | Microsoft SSO through Entra ID. Publishing a release should need its own role | Decided, not built |
+| The labeling portal (admin pages and release upload) has no login | Anyone who can reach port 4000 can change data and publish code, and the server signs it for every station | Microsoft SSO through Entra ID. Two roles for releases: one to publish to the first station, one to enable for all | Decided, not built |
 | The private key is in git, in `server/keys/` and inside `dist/server-dist.zip` | Anyone with the repository can sign a release that stations accept | One key pair per environment, with the private keys kept out of git and out of the zip. The current key stays in the git history, so it is for development only | Decided, not built |
 | One shared secret, fixed in the code and in git. The server takes the station id from a header (records) or the request body (status) and checks neither | A program that knows it can read any UP's data, download any release, and send records or status as any station. A false record that arrives first blocks the real one with the same kind and id | Entra ID sign-in, with a client id and secret for each station. The server must also tie the station id to that sign-in | Decided, not built |
 | Plain HTTP between station and server | Traffic and the shared secret can be read and changed on the network. Changed data or code fails the signature check, but an older signed snapshot could be replayed and updates could be held back | HTTPS, with certificates issued and renewed by IT | Decided, not built |
@@ -330,7 +330,7 @@ Every address on the server outside `/sync/**` is open: the admin pages, the rel
 | Support's Database page shows every table, `kernel_state` included | Nothing secret is stored there today. The planned client secret and password hash would be shown to anyone at the station | Keep them out of that page, or out of the database, when they are built | Decided, not built |
 | The server's forms have no CSRF protection | A website open in a staff member's browser could make that browser change data or publish a release. SSO alone does not stop this | CSRF tokens on the server, added with SSO | Decided, not built |
 | Publishing leaves no record of who did it | After a bad release, nobody can tell who published it. Only the upload is logged, with no user | Log the signed-in user on publish and roll back | Decided, not built |
-| The server signs whatever zip is in `releases/` | Anyone who can write to that folder can replace the published release. `server-data.mv.db` has no password either | Restrict both to the server's own account. No guide covers this yet | Not decided |
+| The server signs whatever zip is in `releases/` | Anyone who can write to that folder can replace the published release. `server-data.mv.db` has no password either | Keep the releases in a secure folder that only the server can access. Oracle replaces the database file | Decided, not built |
 | The server does not limit the size of uploads or records | One very large request can use up its memory and stop syncing for every station | Set size limits | Decided, not built |
 | The setup guide runs the kernel as `LocalSystem` | A bad release, or a stolen signing key, gives full control of the station PC | A service account with rights only to the station folder and the devices | Decided, not built |
 | A module is verified when it is downloaded, not when the kernel starts again | Anyone who can write to `state\modules` can change the code that runs after a restart. The quick start in the README and [TEST.md](TEST.md) uses `C:\StationKernel` and does not lock it | Follow step 1 of the setup guide, and check the signature again at every start | Decided, not built |
@@ -383,6 +383,7 @@ A station trusts only the keys in its kernel jar. Today that is one key. In prod
 | Operator access | No login | No change |
 | Transport | HTTP, port 4000 | HTTPS, with a custom domain for the server |
 | Server database | H2 file | Oracle |
+| Release storage | A folder next to the server jar | A secure folder that only the server can access |
 | Printer connection | COM or IP, 203 or 300 dpi | 600 dpi |
 | Start with Windows | WinSW steps written, not tried on a station | Test on a station PC |
 | Kernel updates | By hand | No change, by decision |

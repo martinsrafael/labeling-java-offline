@@ -39,5 +39,5 @@ Nothing here was printed yet.
 
 - **Print time on a serial cable.** Every label carries the whole picture. At 9600 baud the printer receives about 960 characters a second, so the ring above adds about 2.5 seconds. A mark with small text compresses less. If labels get slow, make the image narrower, raise the baud rate, or use the network port.
 - **Small text.** The lettering inside a USDA mark is small. Print the mark at its real size and read it. If letters fill in, start from a larger, cleaner file.
-- **Compression.** The run-length format was written from the ZPL documentation as I remember it and checked by decoding it back, but not on a printer. A garbled or shifted picture points here.
+- **Compression.** The run-length format was checked by decoding it back. It was not compared with the ZPL documentation page or tried on a printer. A garbled or shifted picture points here.
 - **Size rules.** USDA sets minimum sizes and exact wording for the inspection legend. Confirm the printed size with whoever owns label approval.

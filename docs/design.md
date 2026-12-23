@@ -1,12 +1,12 @@
-# poc-live-v2: design
+# Design
 
-Date: 2026-12-09. Status: built. Verified on a Mac on 2026-12-09: full build with the existing tests, v1 install, v2-bad-check rejected with its reason, v5 live with allergens, one-step publish, and the dev mode pages. On that date nothing in poc-live-v2 had run on Windows, including the `javaw` start, the browser opening, and `winsqlite3.dll` with the new synced tables.
+Date: 2026-12-09. Status: built. Verified on a Mac on 2026-12-09: full build with the existing tests, v1 install, v2-bad-check rejected with its reason, v5 live with allergens, one-step publish, and the dev mode pages. On that date nothing in it had run on Windows, including the `javaw` start, the browser opening, and `winsqlite3.dll` with the new synced tables.
 
-poc-live-v2 is a copy of `poc-live-update` with four changes: a dev mode, one-step publishing, generic synced tables, and a station that starts without scripts. The sections below describe the whole system as it is now. [ARCHITECTURE.md](ARCHITECTURE.md) shows it in diagrams.
+This version started as a copy of `poc-live-update` with four changes: a dev mode, one-step publishing, generic synced tables, and a station that starts without scripts. The sections below describe the whole system as it is now. [ARCHITECTURE.md](ARCHITECTURE.md) shows it in diagrams.
 
 ## Why
 
-Labeling stations run 24/7 on Windows PCs in plants across the US. Every manual update costs a service-desk visit. This PoC tests whether a Java station can take new pages, new Java code, new tables and new data from a server **while it runs**, with no restart, no IT action and nothing the operator has to do or notice. A release that fails must never reach the operator, and a release that misbehaves after going live must roll back by itself.
+Labeling stations run 24/7 on Windows PCs in plants across the US. Every manual update costs a service-desk visit. This design lets a Java station take new pages, new Java code, new tables and new data from a server **while it runs**, with no restart, no IT action and nothing the operator has to do or notice. A release that fails must never reach the operator, and a release that misbehaves after going live must roll back by itself.
 
 It follows ADR-0017, "zero-touch hot-updatable station" (kernel + signed hot-loaded module; the file is in the separate `offline-java/poc-offline-java` folder, not in this repository) and reuses the code proven so far:
 
@@ -71,11 +71,11 @@ The focus, in order: print, read the scale weight, add and remove a menu entry w
 
 - The server listens on all interfaces at `:4000`. The station reaches it at `http://<laptop-ip>:4000`, typed on the station's Setup page. The laptop needs an inbound Windows Firewall rule for TCP 4000 (`netsh advfirewall firewall add rule ...`, in `TEST.md`).
 - The station listens only on `127.0.0.1:4002`. The station pulls; the server never connects to the station.
-- Company policy on the station blocks `.bat` and `.ps1` files and DLLs unpacked at run time. Nothing in this PoC needs either: both programs start from IntelliJ or from a typed `java`/`javaw` command, and SQLite comes from Windows itself.
+- Company policy on the station blocks `.bat` and `.ps1` files and DLLs unpacked at run time. Nothing here needs either: both programs start from IntelliJ or from a typed `java`/`javaw` command, and SQLite comes from Windows itself.
 
 ## Approaches considered
 
-- **A. Hot-swapped module (chosen by you).** Pages, Java code and SQL migrations ship together as one signed module. The station loads a new version next to the running one, checks it, switches over and frees the old one. This proves new compiled Java can arrive with no restart.
+- **A. Hot-swapped module. Chosen.** Pages, Java code and SQL migrations ship together as one signed module. The station loads a new version next to the running one, checks it, switches over and frees the old one. This proves new compiled Java can arrive with no restart.
 - **B. Descriptors only.** The server sends table definitions and templates as data, and the station renders them generically. It's simpler, but new Java logic could never arrive without a reinstall. Rejected.
 - **C. New jar plus restart.** Breaks the no-restart requirement. Rejected.
 
@@ -130,7 +130,7 @@ It's installed once and stays small. It contains:
 - **Sync client:**
   - polls `/sync/manifest` on a timer, once Setup has a server URL, a station id and a UP. The interval is set on Setup (default 10 s, from 5 s to 7 days), and automatic sync can be switched off there. **Sync now** on Setup runs the same sync at any time;
   - verifies hash and signature before anything is unpacked or loaded;
-  - **data:** in one transaction under `StationLock`, creates a `synced_<name>` table for each table in the snapshot, replaces its rows, and drops every `synced_*` table the snapshot no longer lists. The kernel has no code for any particular table. It rejects a snapshot with no `tables` list, so a kernel from this PoC needs a server from this PoC; deploy the server first. A station database from `poc-live-update` keeps its data version only while it has `synced_*` tables; without them the version is cleared on start-up and the next sync downloads the data again;
+  - **data:** in one transaction under `StationLock`, creates a `synced_<name>` table for each table in the snapshot, replaces its rows, and drops every `synced_*` table the snapshot no longer lists. The kernel has no code for any particular table. It rejects a snapshot with no `tables` list, so deploy a server that sends the list first. A station database from `poc-live-update` keeps its data version only while it has `synced_*` tables; without them the version is cleared on start-up and the next sync downloads the data again;
   - **module:** hands it to the updater.
   - **uploads:** posts the records waiting in `kernel_outbox` to `/sync/outbox` and marks the accepted ones sent. Sent rows are deleted after 7 days.
   - When it's offline, it keeps running on what it has.
@@ -215,7 +215,7 @@ Every step before 6 runs off to the side. The operator keeps using the current v
 5. **Self-check.**
    - Call `start()` on a context whose routes are not yet live.
    - Then `selfCheck()`, plus a smoke test: the kernel calls every registered GET route in-process (no browser) and requires a 200 and non-empty HTML.
-   - Failure at 3, 4 or 5: roll back the migration transaction (it commits only after step 5 passes), call `stop()`, drop the loader, delete the folder, record "rejected: <reason>". The release never went live. The same version is not retried; the station waits for a newer one.
+   - Failure at 3, 4 or 5: roll back the migration transaction (it commits only after step 5 passes), call `stop()`, drop the loader, delete the folder, record `rejected: <reason>`. The release never went live. The same version is not retried; the station waits for a newer one.
 6. **Switch at a quiet moment.** When no print is in progress, the router points at the new version. Requests already running finish on the old one, and each request uses the version it started with.
 7. **Silent page refresh.**
    - Each page carries its module version, and `live-update.js` polls `/kernel/version` every 2 s.
@@ -225,7 +225,7 @@ Every step before 6 runs off to the side. The operator keeps using the current v
 8. **Probation, 5 minutes.**
    - The previous version stays loaded, but not routed.
    - Rollback triggers: 5 or more unhandled errors (exceptions or 5xx from module routes) within 60 s, or a failed health call (`selfCheck()` every 30 s).
-   - On rollback: the router points back at the previous version, the bad version is stopped and recorded "rolled back: <reason>", and it's never loaded again. Pages refresh silently, as in step 7.
+   - On rollback: the router points back at the previous version, the bad version is stopped and recorded `rolled back: <reason>`, and it's never loaded again. Pages refresh silently, as in step 7.
    - Migrations are **not** undone. That is why releases only add tables and columns, and drop a table one release after the code that used it is gone.
 9. **Retire.** After probation, `stop()` the previous version, flush the Introspector caches (spike finding), drop its loader, delete its folder.
 
@@ -347,9 +347,12 @@ labeling-java-offline/      (git repo; earlier copy at offline-java/poc-live-v2/
   docs/WEIGHT-STATION-UI.md the station mockup on this stack
   docs/BARCODES.md          GS1-128 and GS1 DataMatrix
   docs/LABEL-IMAGES.md      images on labels
-  docs/plan.md              build plan of the earlier PoC
+  docs/plan.md              build plan of the first version
   docs/PRINTER.md           printer connection, resolution, font, shift
   docs/SCALE.md             scale settings and weight parsing
+  docs/SOLUTION-PROMPT.md   prompt for a company AI model
+  docs/usda/                sample images for labels
+  docs/confluence/          architecture page, its diagrams, and Word files to import
   pom.xml                   aggregator
   station-module-api/       the contract
   station-kernel/           the station program
@@ -365,20 +368,19 @@ C:\StationKernel\
   state\                    kernel.db, modules\, downloads\, kernel.log
 ```
 
-## Decisions I made (please check)
+## Design decisions
 
-- New folder `offline-java/poc-live-v2/`, copied from `poc-live-update`. The existing PoCs stay untouched.
 - The server keeps its data in its own H2 database, seeded on first start from the bridge's JSON files and `allergens.json`. The station syncs from that database.
 - Synced data is generic: the server's list decides which tables stations get, and the kernel stores each as `synced_<name>(key, json)`. Module tables (`m_*`) are only for the module's own data, such as print history.
-- A page refresh after an update happens only when the operator is idle, and keeps their selection. That is my reading of "the user must not see it".
+- A page refresh after an update happens only when the operator is idle, and keeps their selection. The operator must not notice an update.
 - Probation is 5 minutes, and rollback triggers at 5 errors in 60 s or a failed health check.
-- All station settings live on the Setup page and in SQLite; nothing goes in `.env` (your instruction).
+- All station settings live on the Setup page and in SQLite; nothing goes in `.env`.
 - The bridge's `plants.json` seeds the UPs on the server. A station gets only its own UP's record (changed from the first version, where every plant synced and the print page offered them).
 - A **Roll back to…** button on the Releases page republishes an older build under a new, higher release number, so stations take it as a normal update.
 - HTTP on the LAN, with no TLS. The signatures protect what the station runs; TLS comes later.
 - The kernel is a plain Java process. Running it as a Windows service is an install step, described in [OFFLINE-CLIENT-SETUP.md](OFFLINE-CLIENT-SETUP.md). Start after login stays off until its registry code has been tried on Windows.
 
-## Builder calls (from the design review)
+## Implementation decisions
 
 - **Box serial counter:** kernel-owned (`kernel_state`), exposed as `ModuleContext.nextSerial()`, so v1 needs no module table.
 - **Migrations already applied:** a file whose name and checksum match a row in `module_migrations` is skipped; same name with a different checksum rejects the release. v2-bad-runtime and v2 ship byte-identical migration files.
@@ -386,9 +388,4 @@ C:\StationKernel\
 - **Designer on the server:** label preview and the plants list are ported. Print, the ZPL preview and live weight are removed, since the server has no hardware; `/labels/preview` returns only the field values and warnings.
 - **First install fails probation:** no previous version, so the station goes back to the waiting screen and Support says why.
 - **Deferred switch:** waits for idle at most 2 minutes, then switches anyway, never during a print. Probation starts when the router switches, not when the page reloads.
-- **Memory on Windows:** Support and `/support/status.json?gc=1` show Metaspace, loaded classes, and how many retired module loaders are still in memory. The scripted 50-swap loop of `poc-live-update` is not part of this PoC's test, because scripts are blocked on the station.
-
-## Left to the builder
-
-- Exact table columns and the JSON shape of `/sync/data`.
-- Timeouts and retry delays not listed above.
+- **Memory on Windows:** Support and `/support/status.json?gc=1` show Metaspace, loaded classes, and how many retired module loaders are still in memory. The scripted 50-swap loop of `poc-live-update` is not part of the test here, because scripts are blocked on the station.

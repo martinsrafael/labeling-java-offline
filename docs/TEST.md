@@ -1,4 +1,4 @@
-# poc-live-v2: testing
+# Testing
 
 There are two kinds of test: the automated tests, which run on a developer's machine with Maven, and a manual script on two Windows machines with the real scale and printer. Run the automated tests first. To try a page by hand without hardware, use the dev kernel and its [simulated hardware](DEVELOPER.md#use-the-simulated-hardware).
 
@@ -39,7 +39,7 @@ Reports are in `target/surefire-reports/` of each module, and `station-kernel/ta
 This script tests live updates on two Windows machines:
 
 - Laptop: runs the server. It has no scale or printer.
-- Station PC: Windows 10 IoT Enterprise, with the scale and the Zebra printer on COM ports, the same ones that worked with `poc-hardware-bridge-java`.
+- Station PC: Windows 10 IoT Enterprise, with the scale and the Zebra printer on COM ports, the same ones that worked with the earlier hardware test program (called "the bridge" below).
 
 Section 14 and the optional step in section 5b also use the developer's Mac.
 
