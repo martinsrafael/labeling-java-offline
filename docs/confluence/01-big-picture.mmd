@@ -1,0 +1,32 @@
+flowchart LR
+  STAFF(["Office staff"])
+  OPER(["Operator"])
+
+  subgraph SRV["Server"]
+    SERVER["Labeling portal<br/>and sync API"]
+    ORACLE[("Oracle database")]
+    REL[("Releases")]
+    KEY["Signing key"]
+  end
+
+  subgraph ST["Station Kernel"]
+    EDGE["Browser"]
+    KERNEL["Kernel<br/>reachable from this PC only"]
+    MODULE["Station module<br/>operator pages"]
+    LOCAL[("Local database")]
+  end
+
+  SCALE["Scale"]
+  PRINTER["Zebra printer"]
+
+  STAFF -->|"HTTPS, custom domain"| SERVER
+  SERVER --> ORACLE
+  SERVER --> REL
+  SERVER --> KEY
+  OPER --> EDGE
+  EDGE --> KERNEL
+  KERNEL --- MODULE
+  KERNEL --> LOCAL
+  KERNEL -->|"HTTPS, the station always calls"| SERVER
+  SCALE -->|"COM port"| KERNEL
+  KERNEL -->|"COM port or network"| PRINTER

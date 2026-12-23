@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Print')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main id="print-area">
+  <h1>Print</h1>
+  <p th:if="${message}" id="message" th:class="${problem} ? 'message problem' : 'message'" th:text="${message}"></p>
+  <form id="print-form" data-keep="print" method="post" action="/print"
+        hx-post="/print" hx-target="#print-area" hx-select="#print-area" hx-swap="outerHTML"
+        hx-sync="this:drop" hx-disinherit="*">
+    <div class="weight-row">
+      <div id="weight" hx-get="/fragments/weight" hx-trigger="every 1s" hx-swap="innerHTML">
+        <div th:fragment="weight" class="weight-readout" th:data-printable="${printable}">
+          <span class="weight" th:text="${weightText}">—</span>
+          <span th:class="${stable} ? 'ok' : 'muted'" th:text="${stable} ? '● stable' : '○ not stable'"></span>
+          <span th:text="'Scale: ' + ${scaleStatus}"></span>
+          <span th:text="'Printer: ' + ${printerStatus}"></span>
+        </div>
+      </div>
+      <button type="submit" id="print-button" class="print" th:disabled="${!printable}">Print</button>
+    </div>
+    <p class="muted" th:text="${upName} != null ? 'UP: ' + ${upName} : 'This station has not received its UP yet.'"></p>
+    <label>Product
+      <select name="product" id="product">
+        <option value="">Choose a product</option>
+        <option th:each="p : ${products}" th:value="${p.epn()}" th:text="${p.epn()} + ' ' + ${p.description()}"
+                th:selected="${p.epn() == selectedProduct}"></option>
+      </select>
+    </label>
+    <label>Label
+      <select name="label" id="label" hx-get="/fragments/labels" hx-include="#product" hx-trigger="change from:#product"
+              hx-swap="innerHTML" hx-on::after-swap="this.dispatchEvent(new Event('change', {bubbles: true}))">
+        <th:block th:fragment="labels">
+          <option value="" th:text="${productChosen} ? (${#lists.isEmpty(labels)} ? 'No label is assigned to this product here' : 'Choose a label') : 'Choose a product first'"></option>
+          <option th:each="l : ${labels}" th:value="${l.id()}" th:text="${l.id()} + ' ' + ${l.name()}"
+                  th:selected="${l.id() == selectedLabel}"></option>
+        </th:block>
+      </select>
+    </label>
+    <label>Lot <input name="lot" id="lot" maxlength="20" th:value="${lot}"></label>
+    <div id="custom-fields" hx-get="/fragments/fields" hx-include="#label" hx-trigger="change from:#label">
+      <div th:fragment="fields">
+        <label th:each="c : ${customFields}"><span th:text="${c.name()}">Field</span>
+          <input th:name="'custom.' + ${c.id()}" th:maxlength="${c.maxLength()}" th:value="${customValues.get(c.id())}"
+                 th:placeholder="${c.prompt() != null ? c.prompt() : c.defaultValue()}">
+        </label>
+        <span th:if="${#lists.isEmpty(customFields)}" class="muted"></span>
+      </div>
+    </div>
+    <div id="preview" hx-get="/fragments/preview" hx-include="#print-form"
+         hx-trigger="load, change from:#print-form, keyup changed delay:500ms from:#print-form">
+      <div th:fragment="preview">
+        <p th:if="${note}" class="muted" th:text="${note}"></p>
+        <th:block th:if="${preview}"><div th:replace="~{layout :: preview(${preview})}"></div></th:block>
+        <ul th:if="${warnings}"><li th:each="w : ${warnings}" class="muted" th:text="${w}"></li></ul>
+      </div>
+    </div>
+  </form>
+  <section th:if="${palletsOn}" id="pallet" class="pallet">
+    <h2>Pallet</h2>
+    <p th:if="${openPallet == null}" class="muted">No pallet is open. Printing a box label starts one.</p>
+    <th:block th:if="${openPallet != null}">
+      <p><strong th:text="${openPallet.epn()} + ' ' + ${openPallet.description()}"></strong>
+        <span th:text="'lot ' + ${openPallet.lot()}"></span></p>
+      <p th:text="${openPallet.boxCount()} + ' boxes, ' + ${openPallet.net()} + ' lb net'"></p>
+      <form method="post" action="/pallet/close" hx-post="/pallet/close" hx-target="#print-area" hx-select="#print-area"
+            hx-swap="outerHTML" hx-sync="this:drop" hx-disinherit="*">
+        <button type="submit" th:disabled="${openPallet.boxCount() == 0}">Print pallet label</button>
+      </form>
+    </th:block>
+    <p class="muted" th:text="'Pallets waiting to upload: ' + ${waitingToUpload}"></p>
+    <table th:if="${!#lists.isEmpty(lastPallets)}">
+      <tr><th>Pallet (SSCC)</th><th>Product</th><th>Lot</th><th>Boxes</th><th>Net (lb)</th><th>Closed</th></tr>
+      <tr th:each="p : ${lastPallets}">
+        <td th:text="${p.sscc()}"></td><td th:text="${p.epn()}"></td><td th:text="${p.lot()}"></td>
+        <td th:text="${p.boxCount()}"></td><td th:text="${p.net()}"></td><td th:text="${p.closedAt()}"></td>
+      </tr>
+    </table>
+  </section>
+</main>
+<nav th:replace="~{layout :: nav}"></nav>
+<script>
+  // a button swapped between mousedown and mouseup loses the click, so the poll only toggles it
+  document.addEventListener("htmx:afterSwap", (e) => {
+    if (e.target.id !== "weight") return;
+    const readout = e.target.querySelector("[data-printable]");
+    const button = document.getElementById("print-button");
+    if (readout && button) button.disabled = readout.dataset.printable !== "true";
+  });
+</script>
+</body>
+</html>

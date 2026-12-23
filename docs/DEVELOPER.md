@@ -1,6 +1,6 @@
 # poc-live-v2: developer guide
 
-The daily loop: run the server and a dev kernel side by side, change the module's pages and Java code, and see the change in the browser without restarting anything. Set up the two run configurations from the [README](../README.md#quick-start-for-a-developer-mac-intellij) first, or follow [Run from a terminal](#run-from-a-terminal) or [Run from VS Code](#run-from-vs-code).
+The daily loop: run the server and a dev kernel side by side, change the module's pages and Java code, and see the change in the browser without restarting anything. Set up the two run configurations from the [README](../README.md#quick-start-for-a-developer-intellij) first, or follow [Run from a terminal](#run-from-a-terminal) or [Run from VS Code](#run-from-vs-code). If something does not start, see [Common problems](#common-problems).
 
 ## Run the server and the dev kernel
 
@@ -10,7 +10,7 @@ The daily loop: run the server and a dev kernel side by side, change the module'
    mvn -pl station-module -am package -DskipTests
    ```
 
-   This builds v1. To work on another release, add `-Drelease=v5` (or any other release name) here and in every later build command.
+   This builds v1, which has the fewest pages. To work on another release, add `-Drelease=v7` (or any other release name) here and in every later build command. `module-dir` holds the last release built: after `scripts/build-releases.sh` that is v7, and a later build without `-Drelease` puts v1 back.
 2. Run **ServerApplication** in IntelliJ. It listens on port 4000.
 3. Run **KernelApp** with `--dev`. The console prints:
 
@@ -18,6 +18,7 @@ The daily loop: run the server and a dev kernel side by side, change the module'
    station kernel listening on http://127.0.0.1:4002
    DEV MODE: state in .../.station-dev, module from .../station-module/target/module-dir, ui from .../station-module/src/main/resources, simulated hardware at http://127.0.0.1:4002/kernel/dev/hardware
    database: SQLite ...
+   dev reload: staged dev-... from .../station-module/target/module-dir
    ```
 
 4. Open `http://127.0.0.1:4002`. The Print page shows within a few seconds. Without the server running, the station still starts, but it has no products or labels to show until its first sync. The header shows a version such as `dev-1765239600000`: every dev load gets a new `dev-<number>` version so the kernel always treats it as an upgrade.
@@ -35,7 +36,7 @@ These flags change the defaults: `--server-url=`, `--station-id=`, `--module-dir
 
 ## Run from a terminal
 
-Java 25 and Maven 3.9 must be on the PATH. On a Mac with several JDKs, run `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` first. All commands start in the `poc-live-v2` folder.
+A Java 25 JDK and Maven 3.9 must be on the PATH; `mvn -v` shows which Java Maven uses. On a Mac with several JDKs, run `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` first. All commands start in the project folder (the repository root). For PowerShell, see [Build on Windows](#build-on-windows-powershell).
 
 1. Build the server and kernel jars, the module, and the release zips:
 
@@ -50,7 +51,7 @@ Java 25 and Maven 3.9 must be on the PATH. On a Mac with several JDKs, run `expo
    cd server && java -jar target/server-0.1.0-SNAPSHOT-exec.jar
    ```
 
-3. Start the dev kernel in a second terminal, from `poc-live-v2`:
+3. Start the dev kernel in a second terminal, from the project folder:
 
    ```
    java --enable-native-access=ALL-UNNAMED -jar station-kernel/target/station-kernel-0.1.0-SNAPSHOT.jar --dev
@@ -71,7 +72,7 @@ Ctrl+C stops either one. Page and module changes reload as described in [Change 
    ]
    ```
 
-3. **File > Open Folder** and pick `poc-live-v2`. Wait until the status bar shows the Java projects as imported.
+3. **File > Open Folder** and pick the project folder. Wait until the status bar shows the Java projects as imported.
 4. Build the module and the release zips once in the VS Code terminal. VS Code compiles the Java code itself, but it does not write `module-dir` or the release zips:
 
    ```
@@ -79,7 +80,7 @@ Ctrl+C stops either one. Page and module changes reload as described in [Change 
    scripts/build-releases.sh
    ```
 
-5. Create `.vscode/launch.json` in `poc-live-v2`:
+5. Create `.vscode/launch.json` in the project folder:
 
    ```json
    {
@@ -129,7 +130,7 @@ For the first two rows:
 
 1. Edit the template, the handler and the migration in `station-module`. See [Change a page](#change-a-page), [Change backend code](#change-backend-code) and [Add a module table with a migration](#add-a-module-table-with-a-migration).
 2. Try it on the dev kernel.
-3. Publish it. See [Publish work in progress to a test station](#publish-work-in-progress-to-a-test-station). The server stores and signs the zip, and stations switch to it within about 10 seconds. Nobody restarts the server or visits a station.
+3. Publish it. See [Publish work in progress to a test station](#publish-work-in-progress-to-a-test-station). The server stores and signs the zip, and stations usually switch to it within about 15 seconds, or up to about 2 minutes later while the operator is busy. Nobody restarts the server or visits a station.
 
 For the third row, follow [Add a synced table end to end](#add-a-synced-table-end-to-end-allergens). Deploy the server change first, so the table is already syncing, and publish the release that reads it afterwards. A release that reads a table the station does not have yet fails its self-check and is rejected.
 
@@ -139,7 +140,7 @@ Templates are in `station-module/src/main/resources/module/templates/`. Static f
 
 1. Edit and save the file in IntelliJ. No build is needed.
 2. A static file shows on the next browser refresh.
-3. A template edit shows after the kernel reloads the module, 2 to 3 seconds after the save. The open page refreshes itself.
+3. A template edit shows after the kernel reloads the module, 2 to 3 seconds after the save. The open page then refreshes itself, once nobody has typed or clicked in it for 5 seconds.
 
 ## Change backend code
 
@@ -150,12 +151,44 @@ Templates are in `station-module/src/main/resources/module/templates/`. Static f
    mvn -pl station-module -am package -DskipTests
    ```
 
-   A Maven run configuration in IntelliJ with the same command line saves typing. The IDE's own build (IntelliJ **Build**, or VS Code compiling on save) is not enough, because it does not write `module-dir`.
+   Add the `-Drelease` you are working on, or the dev kernel goes back to v1. A Maven run configuration in IntelliJ with the same command line saves typing. The IDE's own build (IntelliJ **Build**, or VS Code compiling on save) is not enough, because it does not write `module-dir`.
 3. The kernel notices the new `module-dir` and reloads within a few seconds. The page refreshes itself.
 
 To force a reload, click **Reload module** on `http://127.0.0.1:4002/kernel/dev/hardware`. **Last reload** on that page shows the result, for example `staged dev-... from ...` or `rejected: <reason>`.
 
-Changes to `station-kernel` or `station-module-api` need a kernel restart in IntelliJ.
+Changes to `station-kernel` or `station-module-api` need a kernel restart in IntelliJ. A real station gets them only when someone installs the new `station-kernel.jar` from `dist/station-dist.zip` by hand; releases carry module code only.
+
+## Debug
+
+For server and kernel code, start the run configuration with **Debug** in IntelliJ or VS Code.
+
+From a terminal, add this option before `-jar` and attach the IDE's remote debugger to port 5005:
+
+```
+-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005
+```
+
+Module code runs inside the kernel process, so its breakpoints go through the kernel's debugger too. Rebuild the module first, so the line numbers match the source. This was checked with `jdb` attached to a dev kernel, not from an IDE.
+
+Exceptions from a page are printed on the kernel's console and in `.station-dev/kernel.log`. On a full page load the browser shows only "Something went wrong". On a request sent by htmx the page does not change, so look at the log or the browser's network tab.
+
+`http://127.0.0.1:4002/support/db` shows the station's tables. `mvn verify` runs the automated tests; [TEST.md](TEST.md#automated-tests) has the commands for one module or one class.
+
+## Common problems
+
+| What you see | Cause and fix |
+|---|---|
+| Maven: `release version 25 not supported` | Maven runs on an older JDK. Set `JAVA_HOME` to Java 25 and check with `mvn -v`. |
+| Kernel: `cannot bind 127.0.0.1:4002` | Another kernel is running. Stop it. |
+| Server: `Database may be already in use` | Another server is running in the same folder. Stop it. |
+| Server: `NoSuchFileException: keys/ed25519-private-key.pem` | The working directory is not `server`. |
+| Station page stays on "Waiting for first sync" in dev mode | There is no build in `module-dir`. **Last reload** on `/kernel/dev/hardware` says `no module.json in ...`. Build the module. |
+| Pages you had are gone after a rebuild | The build ran without `-Drelease`, so it is v1. |
+| The change does not show | Read **Last reload** on `/kernel/dev/hardware`. A rejected build leaves the previous one running. |
+
+To start again with an empty station, stop the kernel and delete `.station-dev/`. To start again with an empty server, stop it and delete `server/server-data.mv.db`; the next start loads the seed data. Delete any `wip-*.zip` and `*-r<number>.zip` in `server/releases/` too. A real station that already took one of those releases will ignore the lower sequences that follow, so reset it as well.
+
+The repository has no `.gitignore`. `target/`, `.station-dev/`, `.vscode/` and `server/server-data.mv.db` show up as untracked files; do not commit them.
 
 ## Use the simulated hardware
 
@@ -163,7 +196,9 @@ Open `http://127.0.0.1:4002/kernel/dev/hardware`.
 
 - **Scale:** set the weight in lb, **stable**, and an error text, then click **Set scale**. A non-empty error makes the scale report an error.
 - **Printer:** choose a status (`ready`, `busy`, `paused`, `offline`, `error`) and a detail, then click **Set printer**. Any status other than `ready` makes the next print fail, which is how to test the "Print didn't go through" path.
-- **Printed labels:** the last 50 labels the module sent, newest first, as ZPL, moved by the printer shift set on Setup. **Print ruler** on the Support page shows up here too.
+- **Printed labels:** the last 50 labels the module sent, newest first, as ZPL, moved by the printer shift set on Setup. **Print ruler** on the Support page and **Print calibration label** on the station's Labels page show up here too.
+
+The real scale and printer, and their Setup fields, are described in [SCALE.md](SCALE.md) and [PRINTER.md](PRINTER.md).
 
 ## Where the pages live
 
@@ -176,7 +211,7 @@ There are two sets of pages, and they share no code:
 | Server pages (`http://HOST:4000/admin/...`) | The administrator | `server/`: Spring controllers and Thymeleaf templates | Rebuild and restart the server |
 | Station pages (`http://127.0.0.1:4002/...`) | The operator | `station-module/`: page classes and Thymeleaf templates | Publish a release; stations switch by themselves |
 
-"A page on the station" means a page in `station-module`. The kernel only hosts it. The kernel's own pages are Setup and Support, and they change only when the kernel jar is reinstalled, so do not put operator features there.
+"A page on the station" means a page in `station-module`. The kernel only hosts it. The kernel's own pages are Setup, Support and the Database page (`/support/db`), and they change only when the kernel jar is reinstalled, so do not put operator features there.
 
 The paths `/setup`, `/support`, `/kernel/...` and `/static/...` belong to the kernel. A module page can use any other path.
 
@@ -371,8 +406,10 @@ A station page cannot call the server. It has only what the kernel hands the mod
 | To save something | `ctx.db().update(...)`: one `INSERT`, `UPDATE` or `DELETE` on an `m_*` table | `PalletStore` |
 | The weight and scale state | `ctx.hardware().scale()` | `PrintPage` weight fragment |
 | The printer state, or to print | `ctx.hardware().printer()`, `ctx.hardware().print(zpl)` | `PrintPage.print` |
+| The printer's resolution and text font from Setup | `ctx.hardware().printerDpi()`, `ctx.hardware().printerFont()` | `StationPrinter` |
 | The next box serial | `ctx.nextSerial()` | `PrintPage.print` |
 | The station id | `ctx.stationId()` | `PrintPage.print` |
+| To write a failed print to the kernel log (it does not cause a rollback) | `ctx.reportPrintFailure(reason)` | `PrintPage` |
 | To send a record to the server | `ctx.outbox().add(kind, id, json)` | `PrintPage.closePallet` |
 | How many records still wait | `ctx.outbox().waiting()` | Pallet panel |
 | What the user typed or clicked | `request.query()` for a link or GET form, `request.form()` for a POST | `PrintPage.print` |
@@ -380,7 +417,7 @@ A station page cannot call the server. It has only what the kernel hands the mod
 
 What is not there: the server's own tables that are not synced (reason codes, the product-to-UP rows, other UPs' data), the kernel's tables, files, and the network. If a page needs server data that is not in the list above, the server has to sync it first.
 
-The server URL, the scale and printer ports, and the UP are set on the kernel's Setup page. A module page reads the UP through `catalog.up()` and cannot change any of them.
+The server URL, the station id, the UP, the scale port and the printer settings (connection, resolution, text font, shift) are set on the kernel's Setup page. A module page reads the UP through `catalog.up()` and cannot change any of them.
 
 ## More samples
 
@@ -434,7 +471,7 @@ Put the code behind a flag: a default in the `<properties>` block of `station-mo
 
 ## Build on Windows (PowerShell)
 
-`scripts/build-releases.sh` and `scripts/package-dist.sh` are bash scripts. In PowerShell, run the Maven commands directly from the `poc-live-v2` folder. Keep the quotes: without them PowerShell splits a `-D` argument at the dot.
+`scripts/build-releases.sh` and `scripts/package-dist.sh` are bash scripts. In PowerShell, run the Maven commands directly from the project folder. Keep the quotes: without them PowerShell splits a `-D` argument at the dot.
 
 One release:
 
@@ -454,6 +491,21 @@ The server and kernel jars:
 mvn -pl server,station-kernel -am package -DskipTests
 ```
 
+To run them, use two PowerShell windows, both starting in the project folder. The server:
+
+```powershell
+cd server
+java -jar target/server-0.1.0-SNAPSHOT-exec.jar
+```
+
+The dev kernel:
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -jar station-kernel/target/station-kernel-0.1.0-SNAPSHOT.jar --dev
+```
+
+To publish in one step, quote the server argument: `"-Dpublish.server=http://HOST:4000"`.
+
 With Git for Windows installed, `bash scripts/build-releases.sh` also works. These PowerShell commands have not been run on Windows yet.
 
 ## Add a module table with a migration
@@ -470,9 +522,9 @@ Module tables must be named `m_<something>`. A migration may only contain `CREAT
    );
    ```
 
-2. Ship it from a release profile in `station-module/pom.xml` by setting `<migrations.include>V4__print_notes.sql</migrations.include>`. The value is one file name or Ant pattern. The default build includes no migrations.
+2. Ship it from a release profile in `station-module/pom.xml` by setting `<migrations.include>V*.sql</migrations.include>`. The value is one file name or Ant pattern. The default build includes no migrations. A release must carry every migration its code needs, because a station may not have run the earlier ones: with `V4__print_notes.sql` alone and `pallets` on, a new station rejects the release with `no such table: m_pallet`. `V*.sql` takes them all, runs them in number order and skips those already applied.
 3. In the module code, read and write it through `ctx.db()`: `query(sql, args...)` for one `SELECT`, `update(sql, args...)` for one `INSERT`, `UPDATE` or `DELETE` on an `m_*` table.
-4. Build with that profile, for example `-Drelease=v7`. The dev kernel runs the migration on reload.
+4. Build with that profile, for example `-Drelease=v8` from [Create a new release profile](#create-a-new-release-profile). The dev kernel runs the migration on reload.
 
 A migration file that has run is recorded with its checksum. A file with the same name is skipped, and a file with the same name but different content rejects the release. While developing, if you edit a migration that already ran, stop the kernel, delete `.station-dev`, and start it again.
 
@@ -559,25 +611,25 @@ A kernel from this PoC needs a server from this PoC, because it rejects a snapsh
 
 ## Create a new release profile
 
-1. In `station-module/pom.xml`, copy a profile such as `v2` and change it:
+1. In `station-module/pom.xml`, copy the newest profile, `v7`, and change it:
 
    ```xml
    <profile>
-     <id>v7</id>
-     <activation><property><name>release</name><value>v7</value></property></activation>
+     <id>v8</id>
+     <activation><property><name>release</name><value>v8</value></property></activation>
      <properties>
-       <release>v7</release>
-       <releaseSeq>9</releaseSeq>
+       <release>v8</release>
+       <releaseSeq>10</releaseSeq>
        <allergens>true</allergens>
        <pallets>true</pallets>
-       <migrations.include>V4__print_notes.sql</migrations.include>
+       <migrations.include>V*.sql</migrations.include>
      </properties>
    </profile>
    ```
 
-   Set `release` in the profile, so `-Pv7` and `-Drelease=v7` both work. `releaseSeq` must be higher than every earlier release: stations ignore a release whose sequence is not higher than the one they run.
+   Set `release` in the profile, so `-Pv8` and `-Drelease=v8` both work. `releaseSeq` must be higher than every earlier release: stations ignore a release whose sequence is not higher than the one they run. Uploads take sequences too, so on a server that already has `wip-*` uploads, upload the zip under a new name instead of copying it in.
 2. For a new feature flag, add a default to the `<properties>` block at the top of the pom, add it to `features` in `station-module/src/main/manifest/module.json`, and read it in `Features.java`.
-3. Build it with `mvn -pl station-module -am package -DskipTests -Drelease=v7`. `scripts/build-releases.sh` picks up every profile in the pom, so it builds v7 into `server/releases/` as well. On Windows, see [Build on Windows](#build-on-windows-powershell).
+3. Build it with `mvn -pl station-module -am package -DskipTests -Drelease=v8`. `scripts/build-releases.sh` picks up every profile in the pom, so it builds v8 into `server/releases/` as well. On Windows, see [Build on Windows](#build-on-windows-powershell).
 
 ## Publish work in progress to a test station
 
@@ -591,11 +643,13 @@ A test station is any station, real or dev, whose Setup page points at your serv
    ```
 
    It prints `Published release wip-v5-<date>-<time> (sequence <n>) to http://HOST:4000`, or `PUBLISH FAILED:` with the reason.
-3. The station takes it within about 15 seconds, the same way as any release.
+3. The station usually takes it within about 15 seconds, the same way as any release.
 
-The server stores the upload in its releases folder as `wip-<release>-<date>-<time>.zip` and gives it the next sequence number. Every run gets a new name from the build time, because a station does not take a second upload under a name it has already taken, and never loads a name again once it was rejected or rolled back. To choose the name yourself, add `-Dpublish.name=`. The `wip-*.zip` files pile up in the releases folder; delete old ones when the server is stopped.
+The server stores the upload in its releases folder as `wip-<release>-<date>-<time>.zip` and gives it the next sequence number. Every run gets a new name from the build time, because the server refuses a name that was already published, and a station never loads a name again once it failed the self-check or was rolled back. To choose the name yourself, add `-Dpublish.name=`. The `wip-*.zip` files pile up in the releases folder. Delete old ones when the server is stopped, but keep the published zip and the one with the highest sequence ([RELEASE.md](RELEASE.md#2-name-and-sequence) says why).
 
-Because the upload has the highest sequence, publishing an older release afterwards (for example `v5` from the Releases page) is ignored by the station. Use **Roll back to** on that row instead: it republishes the release under a new, higher sequence.
+Because the upload has the highest sequence, the server refuses to publish an older release afterwards (for example `v5` from the Releases page): stations would ignore it. Use **Roll back to** on that row instead: it republishes the release under a new, higher sequence.
+
+The same rule applies to the zips from `scripts/build-releases.sh`. It rebuilds v1 to v7 under the same names and sequences, so a station already on v7 ignores a rebuilt v7. Upload the new zip under a new name, such as `v8`, and the server gives it the next sequence.
 
 The Releases page at `/admin/releases` also has an **Upload a release** form for a zip built elsewhere. If the page lists no releases, it shows the folder it reads; check the server's working directory. Zips it cannot read are listed under **Skipped files** with the reason.
 
@@ -620,4 +674,4 @@ Common reasons:
 | `GET /history threw: ...` or `GET ... returned 500` | The page threw or returned an error when the kernel called it during self-check. The reason includes the exception message. |
 | `forbidden calls: ...` | The module's own classes start threads, add a shutdown hook, or use `DriverManager`, `Socket` or `ServerSocket`. |
 
-A release that goes live and then fails during the 5-minute probation is rolled back instead: Support shows `rolled_back` with the reason. A rejected or rolled-back version is never loaded again; publish a new one.
+A release that goes live and then fails during the 5-minute probation is rolled back instead: Support shows `rolled_back` with the reason. A version that failed the self-check or was rolled back is never loaded again; publish a new one. A download that failed the hash or signature check is tried again on the next poll.

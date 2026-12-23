@@ -1,0 +1,20 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #1d2330; }
+header { background: #1d2330; color: #fff; padding: 12px 24px; }
+header a { color: #cfd6e4; margin-left: 16px; text-decoration: none; }
+main { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+fieldset { background: #fff; border: 1px solid #d8dce5; border-radius: 6px; margin-bottom: 16px; }
+label { display: block; margin: 8px 0; }
+input, select { display: block; padding: 6px; min-width: 260px; }
+button { padding: 8px 16px; margin-right: 8px; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border: 1px solid #d8dce5; padding: 6px 8px; text-align: left; }
+.ok { color: #1a7f37; }
+.error { color: #b42318; }
+pre { background: #fff; border: 1px solid #d8dce5; padding: 8px; overflow-x: auto; font-size: 12px; }
+input[type=checkbox] { display: inline; min-width: 0; }
+
+/* Show only the fields for the chosen printer connection. */
+fieldset.printer:has(select[name="printerConnection"] option[value="network"]:checked) .serial-only,
+fieldset.printer:has(select[name="printerConnection"] option[value="serial"]:checked) .network-only {
+  display: none;
+}

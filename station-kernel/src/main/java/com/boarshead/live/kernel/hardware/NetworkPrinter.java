@@ -5,6 +5,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 // Zebra printers take raw ZPL on TCP port 9100. The setting is kept as "tcp:<host>:<port>" in the printer port.
 final class NetworkPrinter implements LabelPrinter {
@@ -16,8 +17,14 @@ final class NetworkPrinter implements LabelPrinter {
 
     private final String host;
     private final int port;
+    private final int writeTimeoutMs;
 
     NetworkPrinter(String spec) {
+        this(spec, WRITE_TIMEOUT_MS);
+    }
+
+    NetworkPrinter(String spec, int writeTimeoutMs) {
+        this.writeTimeoutMs = writeTimeoutMs;
         String address = spec.substring(PREFIX.length()).strip();
         int colon = address.lastIndexOf(':');
         if (colon > 0) {
@@ -54,10 +61,30 @@ final class NetworkPrinter implements LabelPrinter {
     @Override
     public synchronized void send(String zpl) throws IOException {
         try (Socket socket = connect()) {
-            socket.setSoTimeout(WRITE_TIMEOUT_MS);
-            OutputStream out = socket.getOutputStream();
-            out.write(zpl.getBytes(SerialPrinter.ZPL_CHARSET));
-            out.flush();
+            // Socket timeouts cover reads only; a printer that stops taking data would block the write forever.
+            AtomicBoolean timedOut = new AtomicBoolean();
+            Thread watchdog = Thread.ofVirtual().start(() -> {
+                try {
+                    Thread.sleep(writeTimeoutMs);
+                    timedOut.set(true);
+                    socket.close();
+                } catch (InterruptedException | IOException ignored) {
+                    // the write finished first
+                }
+            });
+            try {
+                OutputStream out = socket.getOutputStream();
+                out.write(zpl.getBytes(SerialPrinter.ZPL_CHARSET));
+                out.flush();
+            } catch (IOException e) {
+                if (timedOut.get()) {
+                    throw new IOException("printer at " + address() + " stopped taking data for "
+                            + writeTimeoutMs / 1000 + " s (paused, or out of paper?)", e);
+                }
+                throw e;
+            } finally {
+                watchdog.interrupt();
+            }
         }
     }
 

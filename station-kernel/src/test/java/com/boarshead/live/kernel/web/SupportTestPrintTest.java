@@ -78,4 +78,13 @@ class SupportTestPrintTest {
         Fixture f = new Fixture(dir);
         assertFalse(body(f.router.route(Fixture.get("/support"))).contains("Send test ZPL"));
     }
+
+    @Test
+    void shiftHelpCountsDotsAtTheStationsResolution() throws Exception {
+        Fixture f = new Fixture(dir);
+        f.printer(new ArrayList<>(), null, 203);
+        String page = body(f.router.route(Fixture.get("/support")));
+        assertTrue(page.contains("a 4 in label is <span>812</span> dots wide"), page);
+        assertTrue(page.contains("at <span>8</span> dots per mm"), page);
+    }
 }

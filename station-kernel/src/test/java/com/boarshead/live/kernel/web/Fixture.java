@@ -42,7 +42,15 @@ final class Fixture {
     }
 
     void printer(List<String> printed, String failure) {
+        printer(printed, failure, 300);
+    }
+
+    void printer(List<String> printed, String failure, int dpi) {
         router.testPrinter(new Hardware() {
+            public int printerDpi() {
+                return dpi;
+            }
+
             public ScaleReading scale() {
                 return null;
             }

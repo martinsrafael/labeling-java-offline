@@ -21,7 +21,7 @@ GS1-128 is a Code 128 barcode that starts with the FNC1 character and carries GS
 - `^BY2,3,120` sets the thinnest bar to 2 dots. The renderer picks the largest width from 4 down to 1 that fits the item's box.
 - `^BCN,120,N,N,N,D` is Code 128, 120 dots high, no printer-made text line, mode `D`.
 - Mode `D` is Zebra's UCC/EAN mode. The printer adds the starting FNC1, removes the parentheses and spaces before encoding, and chooses the Code 128 subsets.
-- The PoC prints its own text line under the bars with a second field, so the text size matches the designer.
+- The PoC prints its own text line under the bars with a second field, in the station's Text font, so the text size matches the designer.
 
 What goes into the data:
 
@@ -61,7 +61,7 @@ Designs saved with the old "QR code" item keep working: the server and the stati
 | 2 | Done: the pallet barcode now ends with `(37)`, the box count. | As far as I know, the GS1 rules require `(37)`, the count of trade items, whenever `(02)` is used. The search did not return the rule text, so confirm it in the GS1 General Specifications. | Scan a pallet label to confirm. |
 | 3 | The GTIN is not padded to 14 digits. | `(01)` and `(02)` are fixed at 14 digits. A 12 or 13 digit GTIN from the product data would give a wrong barcode and a wrong DataMatrix. | Left-pad with zeros to 14, or refuse to print. |
 | 4 | Catch-weight GTIN. | As far as I know, GS1 expects a variable-measure item (one that carries `(3202)`) to use a GTIN-14 starting with 9. Not confirmed in the search. | Check the product GTINs with whoever owns the GS1 data. |
-| 5 | A GS1-128 symbol holds at most 48 data characters. | The box data today is 16 for the GTIN, 10 for the weight and up to 22 for the lot. With a 20-character lot that is 48, exactly the limit. A date or a serial would not fit next to a long lot. | Count before adding AIs, or shorten the lot limit. The renderer already warns when the bars do not fit the box width, but it does not check the 48. |
+| 5 | A GS1-128 symbol holds at most 48 data characters. | The box data today is 16 for the GTIN, 10 for the weight and up to 22 for the lot. With a 20-character lot that is 48, exactly the limit. A date or a serial would not fit next to a long lot. | Count before adding AIs, or shorten the lot limit. Nothing checks the 48 today. When the bars do not fit the box even at 1 dot, the renderer prints them at 1 dot wider than the box, with no warning. |
 | 6 | Which 2D symbol the receiving side expects. | The PoC prints GS1 DataMatrix because the production label has a DataMatrix variable. GS1 also defines a GS1 QR Code with the same data. | Scan a production label with the scanner set to send the symbology identifier: `]d2` is GS1 DataMatrix, `]Q3` is GS1 QR Code. |
 | 7 | The DataMatrix size is an estimate. | The renderer counts digit pairs and single characters to guess the symbol size. If the printer picks a larger symbol, it prints wider than its box in the designer. | Print one label with a long lot and compare with the preview. |
 | 8 | The DataMatrix has no text line. | The barcode prints its data as text under the bars. The DataMatrix does not. | Leave it unless someone needs to read the data by eye; the barcode text is the same data. |
@@ -93,7 +93,7 @@ A Java library would be packed inside the module jar, as Thymeleaf and Jackson a
 
 ## Trying variations with Send test ZPL
 
-The Support page has a **Send test ZPL** box that sends pasted ZPL to the printer unchanged, so a variation can be tried without a new release. Each block below is one label. The GTIN and SSCC are made-up examples.
+The Support page has a **Send test ZPL** box that sends pasted ZPL to the printer, so a variation can be tried without a new release. The kernel adds the Move right and Move down shift (`^LS`, `^LT`) after `^XA` and changes nothing else. Each block below is one label. The GTIN and SSCC are made-up examples.
 
 Serial before lot, with the `>8` separator (finding 1). The scan should show `(21)` as `12345` and `(10)` as `LOT1`:
 

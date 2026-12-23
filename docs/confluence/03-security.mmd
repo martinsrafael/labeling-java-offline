@@ -1,0 +1,27 @@
+flowchart LR
+  STAFF(["Office staff"])
+  OPER(["Operator<br/>no login"])
+  ADMIN(["Station admin"])
+  ENTRA["Microsoft Entra ID"]
+
+  subgraph Z1["Server, on Kubernetes"]
+    PORTAL["Labeling portal"]
+    SYNC["Sync API"]
+    SIGN["Signing key<br/>one pair per environment"]
+  end
+
+  subgraph Z2["Station Kernel"]
+    PAGES["Operator pages<br/>and Support"]
+    SETUP["Setup, tare and<br/>establishment"]
+    CHECK["Kernel<br/>checks every signature"]
+  end
+
+  STAFF -->|"HTTPS"| PORTAL
+  PORTAL -->|"Microsoft SSO"| ENTRA
+  CHECK -->|"own client id and secret"| ENTRA
+  CHECK <-->|"HTTPS, signed data and releases"| SYNC
+  SYNC --> SIGN
+  OPER --> PAGES
+  ADMIN -->|"admin password"| SETUP
+  PAGES --> CHECK
+  SETUP --> CHECK

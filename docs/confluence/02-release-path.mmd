@@ -1,0 +1,8 @@
+flowchart LR
+  PUB["Publisher releases<br/>to the first station"] --> TEST{"Automation team<br/>approves?"}
+  TEST -->|"no"| FIX["Release goes no further"]
+  TEST -->|"yes"| ALL["Automation team enables it<br/>for all stations"]
+  ALL --> VER{"Station checks<br/>pass?"}
+  VER -->|"no"| KEEP["Current version<br/>keeps running"]
+  VER -->|"yes"| RUN["New version runs"]
+  RUN -->|"errors in the first 5 minutes"| BACK["Station returns to<br/>the previous version"]

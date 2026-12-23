@@ -1,11 +1,47 @@
-# poc-live-v2: two-machine test
+# poc-live-v2: testing
+
+There are two kinds of test: the automated tests, which run on a developer's machine with Maven, and a manual script on two Windows machines with the real scale and printer. Run the automated tests first. To try a page by hand without hardware, use the dev kernel and its [simulated hardware](DEVELOPER.md#use-the-simulated-hardware).
+
+## Automated tests
+
+Java 25 and Maven 3.9 are needed. Run every command from the project folder. No server or kernel has to be running: the end-to-end test starts its own on free ports.
+
+| To run | Command |
+|---|---|
+| Everything | `scripts/build-releases.sh`, then `mvn clean verify` |
+| All unit tests, without the end-to-end test | `mvn test` |
+| One module and the modules it needs | `mvn -pl station-module -am test` |
+| One class | `mvn -pl station-kernel -am test -Dtest=SetupPageTest -Dsurefire.failIfNoSpecifiedTests=false` |
+| Only the end-to-end test | `mvn -pl station-kernel -am verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false` |
+
+Keep `-am`: without it Maven looks for the other modules in the local repository and fails if they were never installed. `failIfNoSpecifiedTests=false` is needed because the other modules have no test with that name. On Windows PowerShell, put quotes around each `-D` argument.
+
+What each module's tests cover:
+
+| Module | Covers |
+|---|---|
+| `station-module-api` | The `Response` helpers |
+| `station-module` | The print page and pallet handling, which pages each release has, and the ZPL: sizes, fonts, directions, images and the DataMatrix |
+| `server` | The catalog database, admin pages, publishing, upload and rollback of releases, and the signed sync endpoints |
+| `station-kernel` | SQLite access, sync and signature checks, release staging, switch, probation, rollback and restart, the Setup and Support pages, and the serial and network hardware code |
+| `station-kernel`, `EndToEndIT` | A real server and kernel together with a fake scale and printer. It publishes v1, v2-bad-check, v2-bad-runtime, v2, v3 and v4 in order, checks the rejection and the rollback, prints a box, and syncs a product change. A test clock skips the 5-minute probations. |
+
+`EndToEndIT` and `BuiltReleasesStagingTest` load the zips in `server/releases/`, not the module Maven has just compiled. Run `scripts/build-releases.sh` after a change in `station-module` or `station-module-api`, or they test the old code. If the zips are missing, `EndToEndIT` fails and `BuiltReleasesStagingTest` is skipped.
+
+Two tests in `WindowsSerialTest` run only on Windows, because they call the Windows serial API. A Mac or Linux build reports them as skipped. A third one runs everywhere except Windows.
+
+No automated test covers releases v5 to v7 end to end, the JavaScript in the browser, or a real scale or printer. The two-machine test below covers those.
+
+Reports are in `target/surefire-reports/` of each module, and `station-kernel/target/failsafe-reports/` for `EndToEndIT`.
+
+## Two-machine Windows test
 
 This script tests live updates on two Windows machines:
 
 - Laptop: runs the server. It has no scale or printer.
 - Station PC: Windows 10 IoT Enterprise, with the scale and the Zebra printer on COM ports, the same ones that worked with `poc-hardware-bridge-java`.
 
-Section 14 also uses the developer's Mac.
+Section 14 and the optional step in section 5b also use the developer's Mac.
 
 Company policy blocks `.bat` and `.ps1` files and DLLs unpacked at run time, so nothing here uses a script. The server starts from IntelliJ or from a typed `java` command, and the station from a typed `javaw` command.
 
@@ -23,9 +59,9 @@ Run `scripts/package-dist.sh` on the Mac first. It builds everything and writes 
 
 | Machine | Copy |
 |---|---|
-| Laptop | `dist/server-dist.zip` and the Eclipse Temurin 25 JRE for Windows x64 as a `.zip` (not the `.msi`) from adoptium.net. For section 15, or to run the server from IntelliJ, also the whole `poc-live-v2` folder and IntelliJ with a Java 25 JDK. |
+| Laptop | `dist/server-dist.zip`, `docs/usda/usda-meat.png` (section 12b-1) and the Eclipse Temurin 25 JRE for Windows x64 as a `.zip` (not the `.msi`) from adoptium.net. For section 15, or to run the server from IntelliJ, also the whole `poc-live-v2` folder and IntelliJ with a Java 25 JDK. |
 | Station PC | `dist/station-dist.zip` and the same Temurin 25 JRE `.zip`. |
-| Mac | Nothing to copy. It needs the `poc-live-v2` project, Maven, and the same network as the laptop (section 14). |
+| Mac | Nothing to copy. It needs the `poc-live-v2` project, Maven, and the same network as the laptop (section 14, and the optional step in section 5b). |
 
 `server-dist.zip` holds the folder `poc-live-v2-server` with `server.jar`, `releases\` (nine release zips, v1 to v7) and `keys\`. `station-dist.zip` holds the folder `StationKernel` with `station-kernel.jar` and an empty `jre\` folder.
 
@@ -52,10 +88,10 @@ Do not click inside a Command Prompt window that runs `java`. A click there sele
 1. **Once per laptop**, open a Command Prompt with "Run as administrator" and run:
 
    ```
-   netsh advfirewall firewall add rule name="poc-live-v2 4000" dir=in action=allow protocol=TCP localport=4000
+   netsh advfirewall firewall add rule name="poc-live-v2 4000" dir=in action=allow protocol=TCP localport=4000 remoteip=<station-ip>,<mac-ip>
    ```
 
-   It should answer `Ok.` If Windows later shows an "Allow access" dialog for Java, click **Allow**. **Cancel** creates a rule that blocks the station.
+   Put in the IP addresses of the station PC and the Mac, so other PCs cannot reach the server. The Mac needs it for section 14 and the optional step in section 5b; without a Mac, leave out the comma and `<mac-ip>`. It should answer `Ok.` If Windows later shows an "Allow access" dialog for Java, click **Allow**. That adds a rule for Java that lets other PCs in too, so remove it as well when you have finished. **Cancel** creates a rule that blocks the station.
 2. Start the server one of two ways.
 
    **A. From IntelliJ.** Open `poc-live-v2\pom.xml` as a project and add the server run configuration from the README: module `server`, main class `com.boarshead.live.server.ServerApplication`, working directory the project's `server` folder. Run it.
@@ -73,7 +109,7 @@ Do not click inside a Command Prompt window that runs `java`. A click there sele
       If Java 25 is already on the PATH, `java -jar server.jar` works too. The command must run inside `poc-live-v2-server`, because the server finds `releases\`, `keys\` and its database there.
    5. Leave the window open. Closing it stops the server.
 
-3. The server prints Spring Boot start-up lines, including `Releases folder ... holds 7 release(s)`.
+3. The server prints Spring Boot start-up lines, including `Releases folder ... holds 9 release(s)`.
 4. Run `ipconfig` in a Command Prompt and note the IPv4 address on the same network as the station PC, for example `192.168.1.20`. The server URL is then `http://192.168.1.20:4000`.
 5. On the laptop, open `http://localhost:4000/admin/releases`. Nine releases are listed: v1, v2-bad-check, v2-bad-runtime, v2, v3, v4, v5, v6 and v7. "Published" says `none`, and "No stations have reported." is shown.
 
@@ -100,9 +136,9 @@ If the table instead says "No releases found in ...", the server was started in 
    - **UP:** click **Test connection** first so the list fills from the server, then choose `UP-Villa Rica`. The station only receives the products and labels of this UP, and it does not sync until one is chosen.
    - **Sync:** leave automatic sync ticked and the interval at 10 seconds. The waits of "about 10 seconds" in this document assume that. Section 12c tests the other settings.
    - **Scale:** the COM port, baud rate, framing and line delimiter that worked with the bridge. Leave **Read timeout (ms)** at 1000.
-   - **Printer:** the COM port, baud rate, framing and flow control that worked with the bridge.
+   - **Printer:** leave **Connection** on **Serial (COM port)** and enter the COM port, baud rate, framing and flow control that worked with the bridge. Set **Resolution** to the printer's head: its configuration label shows `12/MM` for 300 dpi and `8/MM` for 203 dpi. Leave **Text font** on Swiss 721 and **Move right** and **Move down** at 0. Section 5b covers the rest.
 6. Click **Test connection**. It should say `Connection OK`. If it fails, check the firewall rule and the IP address before going on.
-7. Click **Save**. If a COM port is wrong or busy, the Windows error shows next to the field and the page keeps working. Fix the port and save again.
+7. Click **Save**. If a COM port is wrong or busy, the Windows error shows next to the field and the page keeps working. Fix the port and save again. A station id such as `station-1` is refused with `Station id must be a number from 1 to 999, different on every station`.
 8. Click **Home**. It shows "Waiting for first sync".
 
 To stop a kernel started with `javaw.exe`: open Task Manager, go to **Details**, select `javaw.exe` and click **End task**. A kernel started with `java.exe` stops with Ctrl+C in its window.
@@ -145,16 +181,16 @@ Operator should not see: an error page, a blank page, or a spinner.
 Support should show:
 
 - Module version `v1`, and a UI hash.
-- Data version: a number.
+- Data version: a number and the UP, as in `<number>-VILLARICA`.
 - Update history: `installed v1`, then `switched v1 first install`.
 
-Laptop: reload Releases. The Stations table shows `station-1` running `v1`.
+Laptop: reload Releases. The Stations table shows station `1` running `v1`.
 
 v1 is now in its 5-minute probation. Sections 5 and 6 take about that long, so do them now. Do not publish v2-bad-check in section 7 until 5 minutes have passed since v1 went live. A release published during probation waits, and section 7 then behaves differently.
 
 ## 5. Scale and printer: first real print
 
-1. Put a box on the scale. The weight changes on the Print page within a second and shows `● stable` when it settles. The **Print** button stays disabled while the weight is unstable or zero.
+1. Put a box on the scale. The weight changes on the Print page within a second. It shows `● stable` even while the weight is still moving, because the kernel marks every reading as stable ([SCALE.md](SCALE.md#stability)), so wait until the number stops changing. The **Print** button stays disabled while the weight is zero.
 2. Pick product `52000 OVENGOLD ROASTED TURKEY BREAST`, then label `BX01`. The Label list only holds the labels assigned to that product at this UP, and the line above Product names the UP. The lot is prefilled with today's date. The preview shows the label.
 3. Click **Print**.
    - The Zebra prints the label.
@@ -166,7 +202,7 @@ If nothing prints, check Setup's printer port and Support before going on. Every
 
 ## 5a. Send test ZPL
 
-Support has a **Send test ZPL** box. It sends whatever is pasted to the printer unchanged. It saves nothing, records no box or pallet, and works with no module loaded.
+Support has a **Send test ZPL** box. It sends whatever is pasted to the printer. The only change is the shift from Setup (**Move right** and **Move down**), added after each `^XA`. It saves nothing, records no box or pallet, and works with no module loaded.
 
 1. Open **Support** and scroll to **Send test ZPL**. The line above the box shows the printer status.
 2. Paste this and click **Send to printer**:
@@ -185,12 +221,23 @@ Support has a **Send test ZPL** box. It sends whatever is pasted to the printer 
 
 [BARCODES.md](BARCODES.md) lists more ZPL worth trying here.
 
+## 5b. Printer settings: ruler, calibration and font
+
+[PRINTER.md](PRINTER.md) explains each setting.
+
+1. Station: open **Setup**. Set **Connection** to **Network (IP address)**. The COM port, baud, framing and flow control fields hide, and an **IP address** field shows with a note that port 9100 is used unless another is typed. Set **Connection** back to **Serial (COM port)** and reload the page without saving.
+2. Station: on **Support**, click **Print ruler**. The Zebra prints a ruler with ticks every 10 dots, numbered every 100. It is sized for the Resolution on Setup: 1248 × 600 dots at 300 dpi, 844 × 406 at 203 dpi.
+3. Read the numbers at the label edges and work out **Move right** and **Move down** as the text above the ZPL box on Support explains. Enter them on Setup, save, and print the ruler again. The 0 marks now sit on the left and top edges. Write down both values.
+4. Station: open **Labels** and click **Print calibration label**. The page says `Printing the calibration label.` and the Zebra prints `HAMBURG 0123 Wim` at three sizes, each with lines under it, at its cap height and at its end. Text that sits on its lines prints as designed. Write down any size where it does not.
+5. Station: on Setup, set **Text font** to **Zebra font 0** and save. Print a box. The text is narrower and bolder than the preview, and no line runs past where the preview ends. Set **Text font** back to Swiss 721 and save.
+6. Optional, Mac: build the module and start a dev kernel as in the README, with `--dev --server-url=http://192.168.1.20:4000 --station-id=2`. On its Setup choose the same UP, set Resolution to 203 dpi and Text font to Zebra font 0, save, and print a box with `BX01` (4 × 3 in). Open `http://127.0.0.1:4002/kernel/dev/hardware`. The newest label's ZPL holds `^PW812^LL609`, and its text fields use `^A0N`. At 300 dpi and Swiss 721 the same label holds `^PW1200^LL900` and `^A@N,...,E:TT0003M_.TTF`.
+
 ## 6. Product change synced to the station
 
 1. Laptop: open `http://localhost:4000/admin/products`, click **Edit** on `52000`, change the description to `OVENGOLD ROASTED TURKEY BREAST TEST`, and click **Save**.
 2. Station: open **Products**. Within about 10 seconds the new description shows. Reload the page if it was already open.
 3. Station: open **Print**. The product list shows the new description, and the selected product stays selected.
-4. Support should show: the Data version one higher than before, and a new Last sync time.
+4. Support should show: the number in Data version two higher than before (saving a product counts as two changes), and a new Last sync time.
 5. Laptop: change the description back and save. The station picks that up as well.
 
 ## 7. Release v2-bad-check: rejected at self-check
@@ -208,7 +255,7 @@ Support should show:
 - Module version still `v1`.
 - Update history: `rejected v2-bad-check` with a reason that names `/history`.
 
-Laptop: Stations table: `station-1` still runs `v1`.
+Laptop: Stations table: station `1` still runs `v1`.
 
 ## 8. Release v2-bad-runtime: goes live, then rolls back by itself
 
@@ -220,9 +267,9 @@ Operator should see:
 
 1. Within about 15 seconds, once nobody has touched the page for 5 seconds, the page reloads by itself. The product, label and lot stay selected.
 2. The header shows `v2-bad-runtime`, and the menu now has **Print history**.
-3. With a box on the scale, click **Print**. The page says "Something went wrong", and nothing prints.
-4. Go back and click **Print** four more times within one minute. Each time shows the same message.
-5. After the fifth, open the Print page again. The header shows `v1` and Print history is gone from the menu.
+3. With a box on the scale, click **Print**. Nothing prints and the page does not change: it shows no message, because the kernel's error answer (status 500) is not displayed.
+4. Click **Print** four more times within one minute. Each time the result is the same.
+5. After the fifth, do not touch the page. Within about 10 seconds it reloads by itself. The header shows `v1` and Print history is gone from the menu.
 6. Click **Print**. The label prints.
 
 Do steps 3 and 4 within 5 minutes of the switch. After 5 minutes probation is over and errors no longer roll back.
@@ -237,7 +284,7 @@ Support should show:
 - Update history: `installed v2-bad-runtime`, `switched v2-bad-runtime from v1`, then `rolled_back v2-bad-runtime` with the reason `5 errors in 60 s, last: ...`.
 - Schema version `v2-bad-runtime`. The print history table stays after the rollback, because migrations are never undone.
 
-Laptop: Stations table: `station-1` runs `v1`. Publishing `v2-bad-runtime` again changes nothing: a rolled-back version is never loaded again.
+Laptop: Stations table: station `1` runs `v1`. "Published" still says `v2-bad-runtime`, but the station never loads a rolled-back version again.
 
 ## 9. Release v2: add a page and a table
 
@@ -329,27 +376,30 @@ Laptop: click **Publish** on `v6`. The station reloads within about 15 seconds a
 1. Station: pick product `52000`, label `BX01`, and print three boxes. The Pallet panel shows the product, the lot, `3 boxes` and the net total.
 2. Pick another product and click **Print**. The page refuses and says a pallet is open for 52000. One pallet holds one product and one lot.
 3. Pick `52000` again and click **Print pallet label**. The Zebra prints the pallet label with the box count and the net total. The page says `Pallet <SSCC> closed: 3 boxes, ...`, and the pallet moves to the table under the panel.
-4. Laptop: open **Transactions** within about 15 seconds. The pallet is listed with its SSCC, `VILLARICA · station-1`, product, lot, 3 boxes and the net weight. Click it to see the three box labels.
-5. Laptop: open **Workstations**. `station-1` is listed with its UP, module version, last sync and `0` waiting to upload.
+4. Laptop: open **Transactions** within about 15 seconds. The pallet is listed with its SSCC, `VILLARICA · 1`, product, lot, 3 boxes and the net weight. Click it to see the three box labels.
+5. Laptop: open **Workstations**. Workstation `1` is listed with its UP, module version, last sync and `0` waiting to upload.
 6. Offline check: stop the server, print two boxes and the pallet label. The Pallet panel says `Pallets waiting to upload: 1`, and so does Support. Start the server again. Within about 15 seconds the count goes back to 0 and the pallet is on Transactions.
 
 Boxes on an open pallet are not sent. A pallet goes to the server only after its pallet label has printed, and it is sent once.
 
 ## 12b. Products and labels by UP
 
-1. Laptop: open **Products** and edit `52013`. In the UPs table, untick `UP-Villa Rica` and save. Within about 15 seconds the station's Product list no longer has 52013.
-2. Tick it again, type `2.5` under Box tare on the `UP-Villa Rica` row, and save. The station's Products page shows box tare 2.5 for 52013. A station at another UP still gets the product's normal value.
-3. Laptop: open **Labels**, edit `BX04`, set its UPs to one that is not Villa Rica, and save. On the station, `BX04` leaves the Label list for every product.
+1. Laptop: open **Products** and edit `52013`. In the UPs table, untick `UP-Villa Rica` and save. After about 15 seconds, reload the station's Print page. The Product list no longer has 52013.
+2. Tick it again, type `2.5` under Box tare on the `UP-Villa Rica` row, and save. On the station, open Support > **Database tables** > `synced_products` after about 15 seconds. The row for 52013 has `"boxTare":2.5`. The station's Products page has no tare column. A station at another UP still gets the product's normal value.
+3. Laptop: open **Labels**, edit `BX04`, set its UPs to one that is not Villa Rica, and save. After the next sync, reload the station's Print page: `BX04` leaves the Label list for every product.
 4. Station: on Setup, choose another UP and save. After the next sync the Print page names the new UP and lists that UP's products.
-5. Station: open Support. Data version ends with the UP code, for example `4-MALVERN`. Laptop: Workstations shows the same UP for `station-1`.
+5. Station: open Support. Data version ends with the UP code, as in `<number>-MALVERN`. Laptop: Workstations shows the same UP for workstation `1`.
+6. Put things back, because the next sections need them: on Setup choose `UP-Villa Rica` and save, and on the laptop set the UPs of `BX04` to **All UPs** and clear the Box tare typed for 52013.
 
 The kernel refuses data whose version does not end with its own UP, and it empties its copy as soon as the saved UP no longer matches, before it contacts the server. The UP list on Setup comes from the server, so the UP can only be changed while the server is reachable.
 
 ## 12b-1. Image on a label (release v7)
 
-The station must run `v7` for this step.
+Laptop: once Support shows `retired v5 after probation of v6`, click **Publish** on `v7` on Releases. The station reloads within about 15 seconds and the header shows `v7`. Sections 12b-1 to 12b-4 need it.
 
-1. Laptop: open `http://localhost:4000/admin/labels`, edit the box label, and under **Images** click **Add image**. Choose `docs/usda/usda-meat.png`.
+The first box printed in these sections opens a pallet. To print another product or lot after that, click **Print pallet label** first.
+
+1. Laptop: open `http://localhost:4000/admin/labels`, edit `BX01`, and under **Images** click **Add image**. Choose `usda-meat.png`.
    - The mark appears on the layout and in the Images table.
 2. Drag it to a free spot, set **Width (%)** to 20, and click **Save**.
 3. Station: after the next sync (or **Sync now** on Setup), open **Print** and pick a product that uses the label.
@@ -366,13 +416,15 @@ The station must run `v7` for this step.
 3. Click **Delete** on `4 × 3 in`. The page refuses and says how many labels use it.
 4. Open a label in the designer. **Label size** offers the new size, and the layout takes its shape when it is chosen.
 5. Save a label with the new size and print it on a station that runs `v7`. The label prints at that size without a new release.
+6. In the designer, set **Printer** above the layout to `203 dpi`. Barcode bars and the DataMatrix may change width a little, because they snap to whole printer dots; nothing else moves. The choice changes only the preview and is remembered by the browser. Each station prints at the Resolution on its own Setup page.
 
 ## 12b-3. Label and item direction (release v7)
 
-1. Laptop: open a label in the designer. Set **Direction** (next to **Label size**) to **Vertical**. The layout turns on its side: a `4 × 6 in` label is drawn 6 wide and 4 tall.
-2. Select an item. Set its **Direction** to **Top to bottom**. The item turns and its top left corner stays at the same Left and Top.
-3. Click **Preview ZPL**. Turned text uses `^A0R`, `^A0I` or `^A0B`, a turned barcode `^BCR`, `^BCI` or `^BCB`.
-4. Save, sync a station on `v7` and print. On a vertical label the top of the design comes out along the right edge of the label as it leaves the printer.
+1. Laptop: open a label in the designer. **Show as printed** is not offered above the layout while the label is horizontal.
+2. Set **Direction** (next to **Label size**) to **Vertical**. The layout turns on its side: a `4 × 6 in` label is drawn 6 wide and 4 tall. **Show as printed** appears above the layout.
+3. Tick **Show as printed**. The layout turns a quarter turn clockwise and shows the label as it leaves the printer, 4 wide and 6 tall. Drag an item: it follows the mouse. Untick it again.
+4. Select an item. Set its **Direction** to **Top to bottom**. The item turns and its top left corner stays at the same Left and Top.
+5. Save, sync a station on `v7` and print. On a vertical label the top of the design comes out along the right edge of the label as it leaves the printer, as **Show as printed** draws it. The dev kernel from section 5b shows the ZPL: on a vertical label, upright text uses `^A@R` (`^A0R` with font 0) and an upright barcode `^BCR`.
 
 Not yet tried on a printer: where the Zebra places turned text, barcodes and pictures. Check the first print against the screen.
 
@@ -401,12 +453,12 @@ With automatic sync off, a station that has never received a release stays on "W
 
 Sections 7 and 8 covered the two automatic rollback paths. This one is manual: **Roll back to** republishes an older build under a new, higher release number, so the station takes it as a normal update.
 
-1. Laptop: click **Roll back to** on the `v4` row. A new row `v4-r8` appears, and "Published" changes to `v4-r8`.
-2. Operator should see: a silent reload. The header shows `v4-r8`, and Products has no Allergens column. Printing works.
-3. Support should show: `installed v4-r8`, `switched v4-r8 from v5`, and 5 minutes later `retired v5 ...`.
-4. After the `retired` row, click **Roll back to** on the `v5` row. The station moves to `v5-r9` the same way, and the Allergens column is back.
+1. Laptop: once Support shows `retired v6 after probation of v7`, click **Roll back to** on the `v4` row. A new row `v4-r10` appears, and "Published" changes to `v4-r10`.
+2. Operator should see: a silent reload. The header shows `v4-r10`, Products has no Allergens column, and the Print page has no Pallet panel. Printing works.
+3. Support should show: `installed v4-r10`, `switched v4-r10 from v7`, and 5 minutes later `retired v7 ...`.
+4. After the `retired` row, click **Roll back to** on the `v5` row. The station moves to `v5-r11` the same way, and the Allergens column is back.
 
-Wait for the `retired v4-r8` row before going on.
+Wait for the `retired v4-r10` row before going on.
 
 ## 14. One-step publish from the Mac
 
@@ -418,17 +470,19 @@ This builds a release on the Mac, uploads it to the laptop's server and publishe
    mvn -pl station-module -am package -DskipTests -Drelease=v5 -Dpublish.server=http://192.168.1.20:4000
    ```
 
-   It ends with `Published release wip-v5-<date>-<time> (sequence 10) to http://192.168.1.20:4000`. If it prints `PUBLISH FAILED: cannot reach ...`, check that the Mac reaches the laptop on port 4000.
-2. Laptop: reload Releases. A row starting `wip-v5-` with sequence 10 is listed, and "Published" shows the same name.
+   It ends with `Published release wip-v5-<date>-<time> (sequence 12) to http://192.168.1.20:4000`. If it prints `PUBLISH FAILED: cannot reach ...`, check that the Mac reaches the laptop on port 4000.
+2. Laptop: reload Releases. A row starting `wip-v5-` with sequence 12 is listed, and "Published" shows the same name.
 3. Operator should see: a silent reload within about 15 seconds, and the header shows the `wip-v5-...` name. Products still shows allergens.
-4. Support should show: `installed wip-v5-...`, `switched wip-v5-... from v5-r9`.
-5. Mac: run the same command again. It reports a new `wip-v5-...` name with sequence 11, and within about 15 seconds the station switches to it. Each run gets its own name from the build time, because a station does not take a second upload under a name it has already taken.
+4. Support should show: `installed wip-v5-...`, `switched wip-v5-... from v5-r11`.
+5. Mac: after the `retired v5-r11 ...` row, run the same command again. It reports a new `wip-v5-...` name with sequence 13, and within about 15 seconds the station switches to it. Each run gets its own name from the build time, because the server refuses a name that was already published.
+6. Laptop: after the next `retired` row, on Releases, under **Upload a release**, choose `releases\v7.zip` (in `poc-live-v2-server`, or `server\releases` when run from IntelliJ), type the name `v8`, leave **Publish** ticked and click **Upload**. The page reloads with a `v8` row whose sequence is one higher than the last, and "Published" shows `v8`. Within about 15 seconds the station switches to `v8`.
+7. Upload the same zip again as `v8`. The page refuses it, because `v8` was published before. A rebuilt module always needs a new name.
 
 ## 15. Optional: remove the allergen tables and add them back
 
 This needs a server code change and a restart, so the server must run from IntelliJ (section 1, option A). Skip it if the server runs from `server.jar`.
 
-1. Laptop: in IntelliJ, open `server/src/main/java/com/boarshead/live/server/data/SyncedTables.java`. Comment out the two lines `new Table("allergens", "code")` and `new Table("product_allergens", "id")`, and fix the comma on the line before. Restart **ServerApplication**.
+1. Laptop: in IntelliJ, open `server/src/main/java/com/boarshead/live/server/data/SyncedTables.java`. Comment out the two lines `new Table("allergens", "code"),` and `new Table("product_allergens", "id"));`, and end the `plants` line with `);` in place of its comma. Restart **ServerApplication**.
 2. Station: within about 10 seconds:
    - **Products** shows "Allergens are not synced to this station." and the Allergens column is empty. No error page.
    - The Database page no longer lists `synced_allergens` or `synced_product_allergens`.
@@ -459,7 +513,8 @@ Put the lines back before any server reset.
 
 ## Reset to run the test again
 
-- Laptop: stop the server. Delete `server-data.mv.db` (in `poc-live-v2-server`, or in `server` when run from IntelliJ) and every `releases\*-r*.zip` and `releases\wip-*.zip`.
+- Laptop: stop the server. Delete `server-data.mv.db` (in `poc-live-v2-server`, or in `server` when run from IntelliJ) and every `releases\*-r*.zip`, `releases\wip-*.zip` and `releases\v8.zip`.
 - Station: stop the kernel and delete `C:\StationKernel\state`. Setup has to be filled in again.
-- The firewall rule and the `jre` folders can stay.
+- The firewall rule can stay for the next run. When you have finished testing, remove it, because the server has no login: `netsh advfirewall firewall delete rule name="poc-live-v2 4000"`, in a Command Prompt run as Administrator.
+- The `jre` folders can stay.
 - Restore the sleep and screen settings as described in "Before you start".

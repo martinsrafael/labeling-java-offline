@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="module-version" th:content="${moduleVersion}">
+  <title th:text="|${title} · Boar's Head station|">Station</title>
+  <link rel="stylesheet" href="/static/kernel/kernel.css">
+  <style>
+    header { display: flex; justify-content: space-between; align-items: center; }
+    header .status span + span::before { content: " · "; }
+    nav.menu { background: #fff; border-top: 1px solid #d8dce5; padding: 12px 24px; text-align: center; }
+    nav.menu a { margin: 0 8px; color: #1d2330; }
+    nav.menu a + a::before { content: "· "; color: #8a93a6; margin-right: 8px; }
+    .weight-row { display: flex; gap: 24px; align-items: center; background: #fff; padding: 12px; border: 1px solid #d8dce5; border-radius: 6px; }
+    .weight-readout { display: flex; gap: 24px; align-items: center; }
+    .weight { font-size: 2em; font-weight: bold; min-width: 6em; }
+    button.print { font-size: 1.3em; padding: 12px 32px; margin-left: auto; }
+    .message { padding: 10px; border-radius: 6px; background: #e9f7ef; }
+    .message.problem { background: #fdecea; color: #b42318; }
+    .label-preview { position: relative; container-type: inline-size; width: 100%; max-width: 480px; background: #fff; border: 1px solid #1d2330; overflow: hidden; }
+    .label-preview .box { position: absolute; white-space: nowrap; line-height: 1; }
+    .label-preview .bold { font-weight: bold; }
+    .label-preview .bar { background: repeating-linear-gradient(90deg, #000 0 2px, #fff 2px 4px); color: transparent; }
+    .label-preview .dm { aspect-ratio: 1; background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 20% 20%; color: transparent; }
+    .label-preview .img img { display: block; width: 100%; image-rendering: pixelated; }
+    .muted { color: #6b7385; }
+  </style>
+  <script src="/static/kernel/htmx.min.js"></script>
+  <script src="/static/kernel/live-update.js"></script>
+</head>
+<body>
+<header th:fragment="header">
+  <span>Boar's Head station</span>
+  <span class="status">
+    <span th:text="${moduleVersion}">v1</span><span id="conn">…</span><span id="synced">…</span>
+  </span>
+  <script src="/static/kernel/station-status.js"></script>
+</header>
+<nav class="menu" th:fragment="nav">
+  <a href="/">Print</a>
+  <a href="/products">Products</a>
+  <a href="/labels">Labels</a>
+  <a th:if="${historyMenu}" href="/history">Print history</a>
+  <a href="/support">Support</a>
+</nav>
+<div th:fragment="preview(view)" class="label-preview" th:style="'aspect-ratio: ' + ${view.aspect()}">
+  <div th:each="b : ${view.boxes()}" th:class="'box ' + ${b.kind()} + (${b.bold()} ? ' bold' : '')"
+       th:style="${b.style()}"><img th:if="${b.image() != null}" th:src="${b.image()}" alt=""><th:block th:text="${b.text()}"></th:block></div>
+</div>
+</body>
+</html>

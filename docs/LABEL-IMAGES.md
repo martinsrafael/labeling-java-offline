@@ -17,7 +17,7 @@ A label design can carry up to 4 black-and-white pictures, such as a USDA inspec
 
 - Black artwork on a white or transparent background. The browser turns every dot into black or white: anything darker than mid-grey prints black. Grey shading and colour do not survive.
 - One mark per file, upright, cropped close to the artwork.
-- 300 to 600 pixels on the longer side. Larger files are scaled down to 600. A file smaller than its printed size is enlarged and prints with stepped edges. On the 300 dpi printer, 300 pixels cover one inch.
+- 300 to 600 pixels on the longer side. Larger files are scaled down to 600. A file smaller than its printed size is enlarged and prints with stepped edges. Each station prints at its printer's resolution: 300 pixels cover one inch at 300 dpi, and 203 pixels at 203 dpi.
 
 ## How it works
 
@@ -29,7 +29,7 @@ The layout item's field is `image:IM1`. When a label prints, the station module'
 ^FO60,45^GFA,8712,8712,33,<compressed dots>^FS
 ```
 
-The dots are compressed with ZPL's run-length letters, where `:` repeats the row above and `,` or `!` fills the rest of a row. A one-inch ring that takes 8,712 bytes raw went out as about 2,400 characters.
+The dots are compressed with ZPL's run-length letters, where `:` repeats the row above and `,` or `!` fills the rest of a row. A ring 264 dots wide (0.88 in at 300 dpi) that takes 8,712 bytes raw went out as about 2,400 characters.
 
 The station's label preview shows the same picture.
 

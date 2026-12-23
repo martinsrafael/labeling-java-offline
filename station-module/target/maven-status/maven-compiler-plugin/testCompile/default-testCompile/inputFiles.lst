@@ -1,0 +1,8 @@
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/FakeContext.java
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/FeaturesTest.java
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/PrintPageTest.java
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/print/Gs1DataMatrixTest.java
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/print/LabelDirectionTest.java
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/print/LabelFontTest.java
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/print/LabelGraphicTest.java
+/Users/rafaelmartins/Develop/BoarsHead/github/labeling-java-offline/station-module/src/test/java/com/boarshead/live/module/print/LabelSizeTest.java

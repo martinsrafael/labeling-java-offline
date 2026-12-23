@@ -66,6 +66,24 @@ class NetworkPrinterTest {
         assertEquals("E:TT0003M_.TTF", new SerialSettings("COM3", 9600, "8N1", "", "none", 1000, 0, 0, 0, null).font());
     }
 
+    @Test
+    void printerThatStopsTakingDataFailsTheJob() throws Exception {
+        try (ServerSocket printer = new ServerSocket(0, 1)) {
+            CompletableFuture<Socket> held = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return printer.accept();
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            String job = "^XA" + "X".repeat(16 * 1024 * 1024) + "^XZ";
+            NetworkPrinter network = new NetworkPrinter("tcp:127.0.0.1:" + printer.getLocalPort(), 500);
+            IOException e = assertThrows(IOException.class, () -> network.send(job));
+            assertEquals(true, e.getMessage().contains("stopped taking data"), e.getMessage());
+            held.get(5, TimeUnit.SECONDS).close();
+        }
+    }
+
     private static String readOne(ServerSocket server) {
         try (Socket s = server.accept(); InputStream in = s.getInputStream()) {
             return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);

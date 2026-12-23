@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.boarshead.live.kernel.web.SupportTestPrintTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in com.boarshead.live.kernel.web.SupportTestPrintTest

@@ -1,14 +1,14 @@
 # poc-live-v2: design
 
-Date: 2026-12-09. Status: built. Verified on a Mac on 2026-12-09: full build with the existing tests, v1 install, v2-bad-check rejected with its reason, v5 live with allergens, one-step publish, and the dev mode pages. Not yet run on Windows: everything in poc-live-v2, including the `javaw` start, the browser opening, and `winsqlite3.dll` with the new synced tables.
+Date: 2026-12-09. Status: built. Verified on a Mac on 2026-12-09: full build with the existing tests, v1 install, v2-bad-check rejected with its reason, v5 live with allergens, one-step publish, and the dev mode pages. On that date nothing in poc-live-v2 had run on Windows, including the `javaw` start, the browser opening, and `winsqlite3.dll` with the new synced tables.
 
-poc-live-v2 is a copy of `poc-live-update` with four changes: a dev mode, one-step publishing, generic synced tables, and a station that starts without scripts. The sections below describe the whole system as it is now.
+poc-live-v2 is a copy of `poc-live-update` with four changes: a dev mode, one-step publishing, generic synced tables, and a station that starts without scripts. The sections below describe the whole system as it is now. [ARCHITECTURE.md](ARCHITECTURE.md) shows it in diagrams.
 
 ## Why
 
 Labeling stations run 24/7 on Windows PCs in plants across the US. Every manual update costs a service-desk visit. This PoC tests whether a Java station can take new pages, new Java code, new tables and new data from a server **while it runs**, with no restart, no IT action and nothing the operator has to do or notice. A release that fails must never reach the operator, and a release that misbehaves after going live must roll back by itself.
 
-It follows [ADR-0017](../../poc-offline-java/docs/adr/0017-zero-touch-hot-updatable-station.md) (kernel + signed hot-loaded module) and reuses the code proven so far:
+It follows ADR-0017, "zero-touch hot-updatable station" (kernel + signed hot-loaded module; the file is in the separate `offline-java/poc-offline-java` folder, not in this repository) and reuses the code proven so far:
 
 - `poc-hardware-bridge-java`:
   - COM scale and Zebra printer through Java 25 FFM, with no DLL; it passed on the floor PC on 2026-12-04;
@@ -24,7 +24,7 @@ It follows [ADR-0017](../../poc-offline-java/docs/adr/0017-zero-touch-hot-updata
 The focus, in order: print, read the scale weight, add and remove a menu entry with its page, add and remove a table, sync data from the server's database.
 
 1. **Server app** on a Windows laptop: register products, labels and allergens (create, edit, delete), and publish station releases.
-2. **Station kernel** on the Windows PC that has the scale and the printer. It syncs the server's tables into SQLite, and runs the current station module. Its pages:
+2. **Station kernel** on the Windows PC that has the scale and drives the printer (on a COM port or on the network). It syncs the server's tables into SQLite, and runs the current station module. Its pages:
    - **Print:** live weight from the scale, pick a product and a label, print.
    - **Products:** read-only list; from v5 with each product's allergens.
    - **Labels:** read-only list with a preview.
@@ -44,11 +44,11 @@ The focus, in order: print, read the scale weight, add and remove a menu entry w
 ## Non-goals
 
 - Editing on the station. The station is view-only for synced data; data flows server → station only.
-- Telemetry upload, the fleet page, staged rollout, per-station hardware config from the server.
-- Kernel or Java runtime updates (those need the launcher, ADR-0017). The kernel in this PoC is installed once by hand.
-- Windows service install, TLS, Edge kiosk. The station runs as a plain `javaw` process and opens the default browser itself.
-- Authentication on the server's admin pages and upload endpoint.
-- Postgres on the server. The server uses an embedded H2 database file (`server-data.mv.db`), which needs no install on the laptop and no native DLL; Postgres comes later. The station stays on SQLite.
+- Telemetry upload, the fleet page, staged rollout, per-station hardware config from the server. Production will release to one station first; see [RELEASE.md](RELEASE.md#3-publish-to-a-test-server-first).
+- Kernel or Java runtime updates through sync. The kernel is installed and updated by hand only.
+- TLS. The kernel has no service installer or kiosk mode of its own: it runs as a plain `javaw` process and opens Edge or Chrome itself. [OFFLINE-CLIENT-SETUP.md](OFFLINE-CLIENT-SETUP.md) has steps to run it as a Windows service with Edge in kiosk mode, not yet tried on a station.
+- Authentication on the server's admin pages and upload endpoint. Microsoft SSO was decided on 2026-12-22 and is not built; see [ARCHITECTURE.md](ARCHITECTURE.md#6-security).
+- Oracle on the server. The server uses an embedded H2 database file (`server-data.mv.db`), which needs no install on the laptop and no native DLL; Oracle comes later. The station stays on SQLite.
 
 ## Anti-goals (fails even if it "works")
 
@@ -60,10 +60,10 @@ The focus, in order: print, read the scale weight, add and remove a menu entry w
 ## The two machines
 
 ```
- Laptop (server)                                   Station PC (scale + Zebra on COM)
+ Laptop (server)                                   Station PC (scale on COM, Zebra on COM or IP)
  ┌───────────────────────────────┐   LAN, HTTP     ┌──────────────────────────────────────┐
  │ server app  :4000             │ <── pulls ───── │ station kernel  127.0.0.1:4002       │
- │  admin pages: products,       │                 │  SQLite, sync, module loader, COM    │
+ │  admin pages: products,       │                 │  SQLite, sync, module loader, COM/IP │
  │  labels, allergens, releases  │                 │  current module (pages + code + SQL) │
  │  signs + serves releases/data │                 │  browser → http://127.0.0.1:4002     │
  └───────────────────────────────┘                 └──────────────────────────────────────┘
@@ -97,7 +97,7 @@ Spring Boot 3.5, Java 25, Thymeleaf pages, built from a copy of `poc-offline-jav
 | Allergens | Add, rename and delete allergens, and tick each product's allergens. Seeded from `seed/allergens.json`. |
 | Releases | Lists the module builds found in `releases/`, sorted by release sequence. **Publish** makes one the version stations should run; **Roll back to** republishes an older one under a new sequence. An **Upload a release** form adds a zip. When the folder is empty the page shows its path; zips it cannot read are listed with the reason. It also shows the published version and the last version each station reported. |
 
-**Sync API** (the station sends `X-Client-Id` = its station id and the built-in demo secret as `X-Client-Secret`; per-station secrets come later):
+**Sync API** (the station sends `X-Client-Id` = its station id and the built-in demo secret as `X-Client-Secret`; an Entra ID sign-in is planned):
 
 - Every data request also carries `X-Station-Up`. Without a UP the server knows, `/sync/manifest` and `/sync/data` answer 409 with a sentence the station shows on Support.
 - `GET /sync/ups`: the list of UPs, for the dropdown on the station's Setup page. It needs no UP.
@@ -107,19 +107,19 @@ Spring Boot 3.5, Java 25, Thymeleaf pages, built from a copy of `poc-offline-jav
 - `POST /sync/outbox`: records made on the station (today, closed pallets). The server keeps each kind and id once and answers which it accepted.
 - `POST /sync/status`: the station reports its UP, running version, last sync result and how many uploads are waiting. This is only so the Releases and Workstations pages can show it. It is not telemetry and holds no counters.
 
-Upload API: `POST /admin/releases/upload?name=<name>&publish=true&replace=true` with the zip as the body. The server checks that the zip has a readable `module.json`, rewrites its `version` to `<name>` and its `releaseSeq` to one more than the highest release it has, and stores it as `releases/<name>.zip`. A name that was ever published is refused (409), because stations never take the same name twice. The one-step publish below uses it. Like the other admin endpoints, it has no authentication.
+Upload API: `POST /admin/releases/upload?name=<name>&publish=true&replace=true` with the zip as the body. The server checks that the zip has a readable `module.json`, rewrites its `version` to `<name>` and its `releaseSeq` to one more than the highest release it has, and stores it as `releases/<name>.zip`. A name that was ever published is refused (409), so that one name never stands for two different builds. The one-step publish below uses it. Like the other admin endpoints, it has no authentication.
 
 Synced tables: `server/.../data/SyncedTables.java` lists the tables stations get, each with its key column: `products`, `labels`, `plants`, `allergens`, `product_allergens`. At start-up the server creates each listed table in H2 as `<name>(<key> VARCHAR PRIMARY KEY, json VARCHAR)`. The snapshot has a `tables` list with each table's name and rows (`key`, `json`). When the list changes, the server raises the data version so stations download the new snapshot. Products, labels, `plants` and `product_allergens` are filtered for the station's UP (see One UP per station); `plants` keeps its name but holds one row.
 
 **Data version:** a counter that goes up on every data change and every change to the synced-table list, followed by the UP code, for example `4-VILLARICA`. The station downloads data only when it differs from its own.
 
-**Signing:** the dev Ed25519 key from the backend copy. It signs the SHA-256 of the exact bytes served.
+**Signing:** the dev Ed25519 key from the backend copy. It signs the SHA-256 of the exact bytes served, when a station asks for the manifest.
 
 ## Station kernel (`station-kernel/`)
 
 It's installed once and stays small. It contains:
 
-- Start-up: a shaded jar started with `javaw.exe --enable-native-access=ALL-UNNAMED -Dstation.home=C:\StationKernel -jar C:\StationKernel\station-kernel.jar`. `station.home` is the station folder; without it the working directory is used. The kernel keeps its database, module copies and downloads in `state\` under that folder, and copies everything it prints to the console into `state\kernel.log`. Once it listens, it opens `http://127.0.0.1:4002` in the default browser; `--no-browser` turns that off.
+- Start-up: a shaded jar started with `javaw.exe --enable-native-access=ALL-UNNAMED -Dstation.home=C:\StationKernel -jar C:\StationKernel\station-kernel.jar`. `station.home` is the station folder; without it the working directory is used. The kernel keeps its database, module copies and downloads in `state\` under that folder, and copies everything it prints to the console into `state\kernel.log`. Once it listens, it opens `http://127.0.0.1:4002` in Edge, or Chrome if Edge is not there, or else the default browser; `--no-browser` turns that off.
 - Start after login: code that writes the command above to the current user's `Run` registry key exists, but it is off unless the kernel starts with `-Dstation.autostart=true`, because it has never run on Windows. With the property set, Setup shows a **Start automatically after Windows login** checkbox.
 - **HTTP server:** JDK `HttpServer` on `127.0.0.1:4002`, one virtual thread per request. Serial work stays on platform threads.
 - **SQLite:**
@@ -134,7 +134,7 @@ It's installed once and stays small. It contains:
   - **module:** hands it to the updater.
   - **uploads:** posts the records waiting in `kernel_outbox` to `/sync/outbox` and marks the accepted ones sent. Sent rows are deleted after 7 days.
   - When it's offline, it keeps running on what it has.
-- **Hardware:** the bridge's FFM serial code, scale reader and printer transport, behind the `Hardware` API below. In dev mode a simulated scale and printer take their place (see Dev mode). Unit tests use a fake `Hardware`.
+- **Hardware:** the bridge's FFM serial code and scale reader, a serial printer and a network printer (raw TCP, port 9100 by default), behind the `Hardware` API below. [SCALE.md](SCALE.md) and [PRINTER.md](PRINTER.md) have the details. In dev mode a simulated scale and printer take their place (see Dev mode). Unit tests use a fake `Hardware`.
 - **Module host and updater:** loader, checks, swap, probation, rollback (below).
 - **Support page** `/support`. It's kernel-owned, so it works even with no module loaded. It shows:
   - kernel version, module version, UI hash, DB schema version (highest module migration), data version and sync time;
@@ -143,14 +143,14 @@ It's installed once and stays small. It contains:
   - station folder, Java version, operating system, SQLite version and library path, and whether SQLite's JSON functions are available;
   - the update history (installed, rejected and why, rolled back and why);
   - the last 200 lines of `kernel.log`.
-  It also has a **Send test ZPL** box (`POST /support/print`) that sends pasted ZPL to the printer unchanged and saves nothing.
+  It also has a **Send test ZPL** box (`POST /support/print`) that sends pasted ZPL to the printer, moved by the printer shift from Setup, and saves nothing, and a **Print ruler** button for measuring the printer shift.
   `/support/status.json` returns the same values as JSON; `?gc=1` runs garbage collection first.
 - **Database page** `/support/db`, linked from Support. It lists every table with its row count and shows the first 200 rows of a chosen table. Read only.
 - **Setup page** `/setup`, kernel-owned. No `.env` and no config files: everything is typed here and saved in SQLite (`kernel_state`), so it survives a restart.
   - Server URL and station id, with a **Test connection** button.
   - Sync: a checkbox for automatic sync, the interval (a number and seconds, minutes or hours), and a **Sync now** button. A saved change applies within a second, with no restart.
   - Scale: COM port (dropdown of detected ports, also `usb:` ids), baud rate, framing (`8N1`, `7E1`, ...), line delimiter, read timeout in ms (50 to 10000, default 1000). The read timeout is how long one read waits when the scale is silent; a weight is passed on as soon as it arrives.
-  - Printer: COM port, baud rate, framing, flow control.
+  - Printer: connection, serial (COM port, baud rate, framing, flow control) or network (IP address, port 9100 unless typed); resolution, 203 or 300 dpi; text font, Swiss 721 TrueType (`E:TT0003M_.TTF`) or Zebra font 0; and a shift in dots (Move right, Move down, sent as `^LS` and `^LT`). Switching to a backup printer is done here too. See [PRINTER.md](PRINTER.md).
   - **Save** applies the settings at once (the kernel reopens the ports) without a restart.
   - Until a server URL is saved, `/` sends the operator to Setup.
 - **Waiting screen:** before the first module arrives, `/` shows "Waiting for first sync" and polls.
@@ -170,7 +170,7 @@ public interface ModuleContext {
     Routes routes();          // GET/POST handlers, returning HTML or JSON
     Db db();                  // one SELECT on m_* and synced_* tables, or one write on m_* tables
     SyncedData data();        // read-only synced tables
-    Hardware hardware();      // scale reading and status, printer status, print(zpl)
+    Hardware hardware();      // scale reading and status, printer status, print(zpl), printer dpi and font
     long nextSerial();        // box serial, counted by the kernel
     Outbox outbox();          // add(kind, id, json) queues a record for the server; waiting()
     String stationId();
@@ -189,11 +189,11 @@ public interface SyncedData {
 Module SQL may read and JOIN `synced_*` tables (with `json_extract` on the `json` column) but may not write them, and may not touch the kernel's tables.
 
 What a module may not do:
-- start threads, register shutdown hooks, or open sockets or files;
+- start threads, register shutdown hooks, or open sockets or files (the scan below finds only some of these);
 - use `DriverManager`;
 - keep anything static that outlives `stop()`.
 
-The kernel scans the module's class files at load with the Class-File API and rejects a module that starts threads, adds a shutdown hook, or references `DriverManager`, `Socket` or `ServerSocket`.
+The kernel scans the module's class files at load with the Class-File API and rejects a module that starts a thread directly, adds a shutdown hook, or references `DriverManager`, `Socket` or `ServerSocket`.
 
 **Module zip layout:** `module.json` (version, `releaseSeq`, main class, API version, feature flags), `lib/*.jar`, `migrations/V<n>__<name>.sql`. Templates and static files are inside the module jar under `module/templates/` and `module/static/`.
 
@@ -218,7 +218,7 @@ Every step before 6 runs off to the side. The operator keeps using the current v
    - Failure at 3, 4 or 5: roll back the migration transaction (it commits only after step 5 passes), call `stop()`, drop the loader, delete the folder, record "rejected: <reason>". The release never went live. The same version is not retried; the station waits for a newer one.
 6. **Switch at a quiet moment.** When no print is in progress, the router points at the new version. Requests already running finish on the old one, and each request uses the version it started with.
 7. **Silent page refresh.**
-   - Each page carries its module version, and htmx polls `/kernel/version` every 2 s.
+   - Each page carries its module version, and `live-update.js` polls `/kernel/version` every 2 s.
    - When the version changes, the page reloads itself, but only if the operator has not typed or clicked in the last 5 s and no print is in progress.
    - The print page keeps the selected product and label in `sessionStorage`, so the reload puts the operator back where they were.
    - A request from an old page that hits a route the new version doesn't have gets the new version's start page, never a 404 or error page.
@@ -247,7 +247,7 @@ All are built from one `station-module/` source tree. A Maven profile per releas
 | **v4** | Migration `DROP TABLE m_print_history` | Remove table, live |
 | **v5** | Products page joins `synced_products`, `synced_product_allergens` and `synced_allergens` with `json_extract` and shows an Allergens column. If the tables are not synced, it says "Allergens are not synced to this station." | Generic synced tables used by module SQL, with no kernel change |
 | **v6** | Box labels collect on an open pallet in `m_pallet` and `m_box`. The pallet label closes the pallet and queues it in the kernel's upload queue; the server lists it under Transactions | Station records sent up to the server, offline-safe, with no kernel code per record type |
-| **v7** | Same features as v6. The 2D item on a label prints as a GS1 DataMatrix (`^BX`) with the same data as the GS1-128 barcode. Images uploaded in the designer print as `^GFA` graphics; see [LABEL-IMAGES.md](LABEL-IMAGES.md). |
+| **v7** | Same features as v6. The 2D item on a label prints as a GS1 DataMatrix (`^BX`) with the same data as the GS1-128 barcode. Images uploaded in the designer print as `^GFA` graphics; see [LABEL-IMAGES.md](LABEL-IMAGES.md) | A change to label output arrives as a module release, with no kernel change |
 | (data) | Add, edit or delete a product, label or allergen on the server | Data sync; the station's read-only pages show the change within ~10 s |
 
 `releaseSeq` order: v1=1, v2-bad-check=2, v2-bad-runtime=3, v2=4, v3=5, v4=6, v5=7, v6=8, v7=9. The bad ones come before v2, so publishing the good v2 after them is a normal upgrade.
@@ -285,14 +285,15 @@ A transaction is one closed pallet with all its box labels. The station sends it
 └───────────────────────────────────────────────────────────────┘
 ```
 
-- **Weight:** updated every second from `Hardware`.
+- **Weight:** updated every second from `Hardware`. The kernel marks every line it can read as pounds as stable; see [SCALE.md](SCALE.md).
 - **Print:**
   - the module builds the label values with the bridge's `LabelDataFactory` (product, net weight, dates, lot, serial);
-  - renders ZPL with `LabelRenderer`;
+  - renders ZPL with `LabelRenderer`, sized for the dpi and font set on Setup. Text is measured with Arimo, which has Helvetica's widths, in the designer and on the station;
   - calls `hardware().print(zpl)`.
 - **Label, lot and custom fields:** the Label list holds the labels assigned to the chosen product at this station's UP. There is no plant dropdown; the page names the station's UP. A lot field is prefilled from the date, and there is one input for each custom field the chosen label has. The page keeps these in `sessionStorage` with the product and label.
 - The box serial is counted by the station.
-- The button is disabled while the weight is unstable or zero.
+- The operator presses Print. The button is disabled while the weight is unstable or zero.
+- Not built yet: printing by itself once the weight is stable, which production will always do. See [WEIGHT-STATION-UI.md](WEIGHT-STATION-UI.md#decisions-needed).
 - **A failed print** shows "Print didn't go through, press Print again". Failed prints are written to the kernel log but never roll a release back, since the cause is usually the printer and not the module.
 
 **Products** and **Labels** are read-only tables of the synced data. Labels shows an HTML preview drawn from the layout.
@@ -312,7 +313,7 @@ A transaction is one closed pallet with all its box labels. The station sends it
 ## Publishing
 
 - Normal: build the release zips into `server/releases/` with `scripts/build-releases.sh`, then click **Publish** on the Releases page. Stations pick it up within about 10 s.
-- One step: `mvn -pl station-module -am package -DskipTests -Drelease=v5 -Dpublish.server=http://HOST:4000` builds the release, uploads it with `scripts/Publish.java`, and publishes it as `wip-<release>-<date>-<time>` (or `-Dpublish.name=`). The server gives it the next release sequence, so it is an upgrade for every station pointed at that server. A test station is any station whose Setup page points at the developer's server. The name changes on every run, because a station does not take a second upload under a name it has already taken. The first run needs network access to download `exec-maven-plugin`.
+- One step: `mvn -pl station-module -am package -DskipTests -Drelease=v5 -Dpublish.server=http://HOST:4000` builds the release, uploads it with `scripts/Publish.java`, and publishes it as `wip-<release>-<date>-<time>` (or `-Dpublish.name=`). The server gives it the next release sequence, so it is an upgrade for every station pointed at that server. A test station is any station whose Setup page points at the developer's server. The name changes on every run, because the server refuses a name that was already published. The first run needs network access to download `exec-maven-plugin`.
 
 ## Run on the two Windows machines
 
@@ -323,7 +324,7 @@ A transaction is one closed pallet with all its box labels. The station sends it
 2. Station PC:
    - unzip `station-dist.zip` to `C:\`, and put a Temurin 25 JRE in `C:\StationKernel\jre`;
    - type the `javaw` command from the Station kernel section; the browser opens by itself;
-   - on the Setup page, type the laptop's URL and a station id (a number from 1 to 999 that no other station uses; pallet SSCCs carry it), pick the COM ports that worked with the bridge, then Save.
+   - on the Setup page, type the laptop's URL and a station id (a number from 1 to 999 that no other station uses; pallet SSCCs carry it), pick the scale's COM port and the printer's COM port or IP address, resolution and font, then Save.
 3. Walk through the releases, in order, from the laptop's Releases page. `TEST.md` says, for each step:
    - what to do;
    - what the operator should (not) see;
@@ -332,21 +333,32 @@ A transaction is one closed pallet with all its box labels. The station sends it
 ## Folder layout
 
 ```
-offline-java/poc-live-v2/
+labeling-java-offline/      (git repo; earlier copy at offline-java/poc-live-v2/)
   README.md                 quick start, build commands
   docs/design.md            this file
+  docs/ARCHITECTURE.md      diagrams, security and gaps
+  docs/STATION-RUNTIME.md   how the station runs
+  docs/UPDATE-FLOW.md       how a new version goes live
+  docs/OFFLINE-CLIENT-SETUP.md  install as a Windows service
+  docs/PRODUCTION-SECURITY.md  what production still needs
+  docs/RELEASE.md           shipping a change and rolling it back
   docs/DEVELOPER.md         daily development loop
-  docs/TEST.md              two-machine test script
+  docs/TEST.md              automated tests and two-machine test script
+  docs/WEIGHT-STATION-UI.md the station mockup on this stack
+  docs/BARCODES.md          GS1-128 and GS1 DataMatrix
+  docs/LABEL-IMAGES.md      images on labels
   docs/plan.md              build plan of the earlier PoC
+  docs/PRINTER.md           printer connection, resolution, font, shift
+  docs/SCALE.md             scale settings and weight parsing
   pom.xml                   aggregator
   station-module-api/       the contract
   station-kernel/           the station program
-  station-module/           the station pages and logic (builds v1..v5 + bad variants)
+  station-module/           the station pages and logic (builds v1..v7 + bad variants)
   server/                   Spring Boot server app
   scripts/                  build-releases.sh, package-dist.sh, Publish.java
   dist/                     server-dist.zip, station-dist.zip
 
-Station PC:
+Station PC (C:\BoarsHead\StationKernel\ when installed as a service):
 C:\StationKernel\
   station-kernel.jar
   jre\                      Eclipse Temurin 25 JRE, unpacked and renamed
@@ -364,7 +376,7 @@ C:\StationKernel\
 - The bridge's `plants.json` seeds the UPs on the server. A station gets only its own UP's record (changed from the first version, where every plant synced and the print page offered them).
 - A **Roll back to…** button on the Releases page republishes an older build under a new, higher release number, so stations take it as a normal update.
 - HTTP on the LAN, with no TLS. The signatures protect what the station runs; TLS comes later.
-- The station runs as a plain `javaw` process, not a Windows service. Start after login stays off until its registry code has been tried on Windows.
+- The kernel is a plain Java process. Running it as a Windows service is an install step, described in [OFFLINE-CLIENT-SETUP.md](OFFLINE-CLIENT-SETUP.md). Start after login stays off until its registry code has been tried on Windows.
 
 ## Builder calls (from the design review)
 

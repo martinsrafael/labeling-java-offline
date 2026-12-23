@@ -20,21 +20,21 @@ The station PC runs a single Java process, the kernel (`station-kernel.jar`). Th
                                    │   └────┬───────────┬──────────┬────┘         │
                                    └────────┼───────────┼──────────┼──────────────┘
                                             ▼           ▼          ▼
-                                     state\kernel.db   COM ports   server (when online)
+                                     state\kernel.db   COM / TCP   server (when online)
 ```
 
 - **Kernel:** owns the HTTP server, the database, the scale and the printer. It also syncs with the server and loads modules. No operator feature is implemented in it.
 - **Module:** holds the operator pages and the logic behind them (`station-module`). The kernel loads it as a set of jars at run time and is able to swap it for another without stopping.
-- **Module API:** a small jar that contains only interfaces (`station-module-api`). Kernel and module share nothing else, and the module can reach the outside world only through it.
+- **Module API:** a small jar of interfaces and records (`station-module-api`). Kernel and module share nothing else. The module is meant to reach the outside world only through it; this is a rule for module code, not a sandbox (see [Security](ARCHITECTURE.md#6-security)).
 
 Nothing else has to be installed: no web server, no application server, no database server. Apart from the kernel, the browser is the only program involved.
 
 ## Start-up
 
-1. Windows runs `javaw.exe -jar station-kernel.jar`.
+1. Windows runs `javaw.exe` with `station-kernel.jar`, or `java.exe` when the kernel is [installed as a service](OFFLINE-CLIENT-SETUP.md).
 2. The kernel opens `state\kernel.db`. Any of its own tables that are missing get created.
 3. The saved scale and printer settings are applied.
-4. The HTTP server starts on `127.0.0.1:4002`, and Edge or Chrome is opened at that address.
+4. The HTTP server starts on `127.0.0.1:4002`, and Edge or Chrome is opened at that address, unless the kernel was started with `--no-browser`.
 5. A background thread loads the module version that ran last from `state\modules\<version>` and runs its self-check. The browser shows a "starting" page until this is done.
 6. The sync with the server begins. It repeats at the interval saved on Setup, which is 10 seconds unless changed. If automatic sync is switched off on Setup, the kernel does not contact the server until someone presses **Sync now** there.
 
@@ -45,7 +45,7 @@ If the station has never had a module, it shows "Waiting for first sync" until a
 Here is what happens when the operator opens the Products page:
 
 1. `GET /products` goes from the browser to `127.0.0.1:4002`.
-2. The kernel's HTTP server, which is the `HttpServer` that comes with the JDK, takes the request on a new virtual thread. The server listens on `127.0.0.1` only. A request with a `Host` or `Origin` header other than the station's own address is refused, which keeps other machines and other websites from calling it.
+2. The kernel's HTTP server, which is the `HttpServer` that comes with the JDK, takes the request on a new virtual thread. The server listens on `127.0.0.1` only, so other machines cannot reach it. A request whose `Host` header is not the station's own address is refused, and so is a POST that carries another `Origin`. This keeps other websites from calling it.
 3. The request becomes a `Request` record holding the method, the path, the query values, the form values and the headers.
 4. The router decides by path:
    - `/setup`, `/support` and `/kernel/...` are pages of the kernel itself.
@@ -56,9 +56,9 @@ Here is what happens when the operator opens the Products page:
 6. Through `ModuleContext` the handler reads what it needs. It fills a model, renders a template into HTML and hands back a `Response`.
 7. The kernel sends that response to the browser.
 
-A POST takes the same route with one more check at step 4. Without the kernel's token it is refused. Module code never deals with the token, because the script in the shared layout puts it on every form.
+A POST takes the same route with one more check at step 4. Without the kernel's token it is refused. The one exception is `/kernel/activity`, which only reports that someone is typing. Module code never deals with the token, because the script in the shared layout puts it on every form.
 
-When a handler throws, the browser gets "Something went wrong" with status 500. The stack trace goes to `state\kernel.log` and the error is counted. In the 5 minutes that follow an update, these counts decide whether the station rolls back by itself.
+When a handler throws, the kernel answers "Something went wrong" with status 500. On a full page load the browser shows that text. On a request sent by htmx nothing appears, because htmx does not put error responses in the page. The stack trace goes to `state\kernel.log` and the error is counted. In the 5 minutes that follow an update, these counts decide whether the station rolls back by itself.
 
 For a path the running module does not know, the browser is sent to the module's start page.
 
@@ -85,7 +85,7 @@ You will not find loose `.html` files in the station folder, and the operator pa
 | Operator pages: Print, Products, Labels, Print history, and the shared `layout.html` | `station-module/src/main/resources/module/templates/` | Inside `state\modules\<version>\lib\module-<version>.jar`, under `module/templates/` |
 | Kernel pages: Setup, Support, Database tables, the waiting page | `station-kernel/src/main/resources/station-kernel/templates/` | Inside `station-kernel.jar`, under `station-kernel/templates/` |
 
-The operator pages reach the station inside a release zip, which is why `C:\StationKernel` holds none of them until the first release has been installed. Thymeleaf reads each template straight from the jar when a page is requested. To look at one on a station, open the jar with any zip tool.
+The operator pages reach the station inside a release zip, which is why the station folder holds none of them until the first release has been installed. Thymeleaf reads each template straight from the jar when a page is requested. To look at one on a station, open the jar with any zip tool.
 
 In dev mode the kernel reads the operator templates from `station-module/src/main/resources` instead, so an edit shows without rebuilding the jar.
 
@@ -96,8 +96,8 @@ In dev mode the kernel reads the operator templates from `station-module/src/mai
 On disk a module version is a folder with `module.json`, `lib/*.jar` and `migrations/*.sql`. For that folder the kernel builds one classloader, which follows three rules:
 
 - The kernel supplies the classes in `com.boarshead.live.api`, the module API. Both sides therefore work with identical interfaces.
-- Classes in `com.boarshead.live.kernel` are refused, so kernel internals cannot be called from a module, not even by mistake.
-- All other classes are looked up in the module's jars first and in the JDK second.
+- Classes in `com.boarshead.live.kernel` are refused, so a module cannot call kernel internals by mistake.
+- JDK classes come from the JDK. All other classes come from the module's own jars only, so the kernel's libraries stay invisible to it.
 
 One classloader per version means two versions can be in memory together. The kernel relies on this to check a new version while the operator is still served by the old one, and to keep the old one at hand during probation.
 
@@ -128,7 +128,7 @@ Handlers are ordinary Java methods that receive a `Request` and return a `Respon
 
 ### What the module may not do
 
-Before a module is loaded its classes are scanned. A module is rejected if it starts threads, adds shutdown hooks, opens sockets or uses JDBC's `DriverManager`. This protects unloading. If a thread or an open connection survived `stop()`, the old version could never be removed from memory. Work on a timer belongs either to the page, through htmx polling, or to the kernel, which does the sync and the uploads.
+Before a module is loaded the classes in its own jar are scanned (the libraries it bundles, such as Thymeleaf, are not). A module is rejected if it starts a thread directly, adds a shutdown hook, or uses `Socket`, `ServerSocket` or JDBC's `DriverManager`. The scan does not find everything: a thread pool or `HttpClient` passes, and module code must not use them either. This protects unloading. If a thread or an open connection survived `stop()`, the old version could never be removed from memory. Work on a timer belongs either to the page, through htmx polling, or to the kernel, which does the sync and the uploads.
 
 ## What the kernel hands the module
 
@@ -139,14 +139,14 @@ The module gets everything external from a single object, `ModuleContext`:
 | `routes()` | Register GET and POST handlers |
 | `db()` | Read and write the station database, within the rules below |
 | `data()` | The synced tables: which exist, their rows as JSON, the data version |
-| `hardware()` | The scale reading, the printer state, and `print(zpl)` |
-| `nextSerial()` | The next box serial, counted by the kernel so it never repeats |
+| `hardware()` | The scale reading, the printer state, the printer's dpi and text font, and `print(zpl)`; see [SCALE.md](SCALE.md) and [PRINTER.md](PRINTER.md) |
+| `nextSerial()` | The next box serial, counted by the kernel in `state\kernel.db`. It starts again if that file is lost; see [Replacing a station PC](OFFLINE-CLIENT-SETUP.md#replacing-a-station-pc) |
 | `outbox()` | Queue a record for the server |
 | `stationId()` | This station's id from Setup |
 | `moduleVersion()` | The running version, shown in the page header |
 | `reportPrintFailure(reason)` | Tell the kernel a print failed (written to the kernel log, does not cause a rollback) |
 
-The kernel opens the scale and the printer one time, using the Setup values. A COM port is never exposed to the module. For a version that is still being checked, `print` is disabled, which means a self-check has no way to print a label.
+The kernel opens the scale and the printer using the Setup values. The printer is either a COM port or a network printer reached over TCP, and the module sees neither: it only calls `print`. Until a version is switched in, `print` is disabled, so the self-check and smoke test that run at install time have no way to print a label.
 
 ## The database
 
@@ -173,9 +173,9 @@ List<Map<String, Object>> rows = ctx.db().query("SELECT serial, net_lb FROM m_bo
 ctx.db().update("INSERT INTO m_box(pallet_id, serial, net_lb) VALUES (?, ?, ?)", id, serial, net);
 ```
 
-- `query` executes a single `SELECT`. `m_*` and `synced_*` tables can be read and joined with each other. A row is returned as a map from column name to value. For the duration of the call the connection is read-only, and a statement that attempts a write fails.
+- `query` executes a single `SELECT` (or `WITH ... SELECT`). `m_*` and `synced_*` tables can be read and joined with each other. A row is returned as a map from column name to value. For the duration of the call the connection is read-only, and a statement that attempts a write fails.
 - `update` executes a single `INSERT`, `UPDATE` or `DELETE` against an `m_*` table. It runs in a transaction of its own and returns how many rows changed.
-- Values go in as `?` arguments. They are never concatenated into the SQL text.
+- Values go in as `?` arguments. Module code must never build them into the SQL text; the kernel cannot check that.
 - If a statement mentions a kernel table or contains two statements, it is refused before SQLite sees it.
 
 In SQL, a field of a synced row is read with `json_extract`:
@@ -200,7 +200,7 @@ A handler is not allowed to run `CREATE TABLE`. Tables come from the migration f
 
 ### Looking at the data
 
-Support links to **Database tables** (`/support/db`). That page lists each table with its row count and displays the first 200 rows of any of them. It is read-only. Because it is a kernel page, it is available even with no module running.
+Support links to **Database tables** (`/support/db`). That page lists each table with its row count and displays the first 200 rows of any of them. It is read-only. Because it is a kernel page, it is available even with no module running. It has no password and shows the kernel's own tables too.
 
 ## A full example: one printed box
 
@@ -208,7 +208,7 @@ Support links to **Database tables** (`/support/db`). That page lists each table
 2. After checking the token, the kernel gives the request to the module's handler.
 3. The handler takes the product and the label from the synced tables and the weight from `ctx.hardware().scale()`.
 4. `ctx.nextSerial()` returns the next serial from the kernel.
-5. The handler builds the ZPL and passes it to `ctx.hardware().print(zpl)`. The kernel writes it to the printer's COM port.
+5. The handler builds the ZPL and passes it to `ctx.hardware().print(zpl)`. The kernel sends it to the printer, over the COM port or over TCP for a network printer.
 6. `ctx.db().update(...)` stores the box in `m_box`.
 7. The handler renders the print area with the result and returns it. htmx places it in the page, and the page is not fully reloaded.
 

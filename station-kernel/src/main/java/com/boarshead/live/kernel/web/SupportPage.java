@@ -66,6 +66,9 @@ public final class SupportPage {
             PrinterState s = p.printer();
             model.put("csrf", csrf.value());
             model.put("printerStatus", s == null ? "unknown" : (s.status() + " " + s.detail()).strip());
+            model.put("printerDpi", p.printerDpi());
+            model.put("fourInchDots", 4 * p.printerDpi());
+            model.put("dotsPerMm", Math.round(p.printerDpi() / 25.4));
         }
         model.putAll(extra);
         return Response.html(views.render("support", model));

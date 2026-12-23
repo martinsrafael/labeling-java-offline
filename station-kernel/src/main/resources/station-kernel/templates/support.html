@@ -43,7 +43,7 @@
 <th:block th:if="${csrf != null}">
 <h2 id="test-print">Send test ZPL</h2>
 <p>Whatever is pasted here goes to the printer, moved by the printer shift from Setup. Nothing is saved or recorded.</p>
-<p>To set the shift, press Print ruler and read the ruler at the edges of the label. Move right = (number at the left edge + number at the right edge &minus; label width in dots) &divide; 2, added to the shift already set. Move down = the number at the top edge, added the same way. A 4 in label is 1200 dots wide; the numbers count dots at 300 dpi. If the 0 mark prints inside the label, count the gap to the edge as a negative number, at 12 dots per mm.</p>
+<p>To set the shift, press Print ruler and read the ruler at the edges of the label. Move right = (number at the left edge + number at the right edge &minus; label width in dots) &divide; 2, added to the shift already set. Move down = the number at the top edge, added the same way. This printer is set to <span th:text="${printerDpi} ?: 300">300</span> dpi on Setup, so a 4 in label is <span th:text="${fourInchDots} ?: 1200">1200</span> dots wide and the numbers count dots at that resolution. If the 0 mark prints inside the label, count the gap to the edge as a negative number, at <span th:text="${dotsPerMm} ?: 12">12</span> dots per mm.</p>
 <p>Printer: <span th:text="${printerStatus}"></span></p>
 <form method="post" action="/support/print#test-print">
   <input type="hidden" name="_csrf" th:value="${csrf}">
